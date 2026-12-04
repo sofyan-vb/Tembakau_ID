@@ -241,6 +241,18 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> removeRecentNota(int idTransaksi) async {
+    _recentNotas = _recentNotas
+        .where((e) => e.idTransaksi != idTransaksi)
+        .toList();
+    await _prefs?.setString(
+      _recentNotasKey,
+      jsonEncode(_recentNotas.map((e) => e.toJson()).toList()),
+    );
+    _dataVersion++;
+    notifyListeners();
+  }
+
   void _loadRecentNotas() {
     final raw = _prefs?.getString(_recentNotasKey);
     if (raw == null || raw.isEmpty) return;

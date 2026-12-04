@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../models/rekap_model.dart';
 import '../../../providers/auth_provider.dart';
+import '../../widgets/rekap_transaksi_list.dart';
 import '../../widgets/status_banner.dart';
 
 class PemilikRekapPage extends StatefulWidget {
@@ -269,6 +270,10 @@ class _PemilikRekapPageState extends State<PemilikRekapPage> {
                   ),
                 ),
               ),
+            ),
+            RekapTransaksiList(
+              items: _rekap!.daftarTransaksi,
+              onDeleted: _loadRekap,
             ),
           ],
         ],

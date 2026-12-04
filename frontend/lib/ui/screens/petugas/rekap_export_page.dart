@@ -8,6 +8,7 @@ import '../../../models/rekap_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../widgets/dataset_export_helper.dart';
 import '../../widgets/nota_preview_dialog.dart';
+import '../../widgets/rekap_transaksi_list.dart';
 import '../../widgets/status_banner.dart';
 
 class RekapExportPage extends StatefulWidget {
@@ -248,6 +249,10 @@ class _RekapExportPageState extends State<RekapExportPage> {
                   ),
                 ),
               ),
+            ),
+            RekapTransaksiList(
+              items: _rekap!.daftarTransaksi,
+              onDeleted: _loadRekap,
             ),
           ],
           if (recentNotas.isNotEmpty) ...[

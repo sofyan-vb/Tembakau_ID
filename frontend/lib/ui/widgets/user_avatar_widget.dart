@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/app_theme.dart';
+import 'photo_crop_dialog.dart';
 
 class UserAvatarWidget extends StatelessWidget {
   final String? fotoProfil;
@@ -85,16 +86,16 @@ class UserAvatarWidget extends StatelessWidget {
 class ProfilePhotoPicker {
   static final ImagePicker _picker = ImagePicker();
 
-  static Future<String?> pickImageAsDataUri() async {
+  static Future<String?> pickImageAsDataUri(BuildContext context) async {
     final picked = await _picker.pickImage(
       source: ImageSource.gallery,
-      maxWidth: 320,
-      maxHeight: 320,
-      imageQuality: 75,
+      maxWidth: 1080,
+      maxHeight: 1080,
+      imageQuality: 90,
     );
     if (picked == null) return null;
     final bytes = await picked.readAsBytes();
-    final b64 = base64Encode(bytes);
-    return 'data:image/jpeg;base64,$b64';
+    if (!context.mounted) return null;
+    return PhotoCropDialog.show(context, imageBytes: bytes);
   }
 }

@@ -67,6 +67,7 @@ Route::middleware([ResolveApiUser::class])->group(function (): void {
     Route::get('/master-grade', [MasterGradeController::class, 'index']);
     Route::post('/transaksi', [TransaksiController::class, 'store']);
     Route::get('/transaksi/{id}/nota', [TransaksiController::class, 'nota']);
+    Route::delete('/transaksi/{id}', [TransaksiController::class, 'destroy']);
 
     // Business Analytics (BA) & SPK Fuzzy-AHP & Export Dataset
     Route::post('/ba/prediksi-mutu', [IntelligenceController::class, 'prediksiMutu']);

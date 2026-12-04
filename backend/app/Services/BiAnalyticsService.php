@@ -121,9 +121,31 @@ class BiAnalyticsService
             ->values()
             ->all();
 
+        $daftarTransaksi = Transaksi::with('bandol')
+            ->whereBetween('tanggal_waktu', [$startDay, $endDay])
+            ->orderByDesc('tanggal_waktu')
+            ->get()
+            ->map(static function (Transaksi $tx): array {
+                $waktu = $tx->tanggal_waktu->setTimezone('Asia/Jakarta');
+
+                return [
+                    'id_transaksi' => $tx->id,
+                    'no_nota' => $tx->no_nota,
+                    'id_bandol' => $tx->id_bandol,
+                    'barcode_id' => $tx->bandol?->barcode_id ?? '-',
+                    'nama_bandol' => $tx->bandol?->nama_bandol ?? '-',
+                    'waktu' => $waktu->format('H:i').' WIB',
+                    'total_bersih_kg' => round((float) $tx->total_bersih_kg, 2),
+                    'total_harga' => (int) $tx->total_harga,
+                ];
+            })
+            ->values()
+            ->all();
+
         return [
             'tanggal' => $targetDate->toDateString(),
             'data' => $rows,
+            'daftar_transaksi' => $daftarTransaksi,
         ];
     }
 

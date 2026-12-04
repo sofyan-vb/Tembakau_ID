@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\MitraBandol;
 use App\Models\Transaksi;
 use App\Models\TransaksiDetail;
-use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoTransactionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,7 +16,7 @@ class PosTimbangTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoTransactionSeeder::class);
     }
 
     public function test_bandol_dropdown_scan_dan_tambah_baru(): void
@@ -140,5 +140,29 @@ class PosTimbangTest extends TestCase
         $res->assertStatus(400);
         $this->assertSame($initialHeaderCount, Transaksi::count());
         $this->assertSame($initialDetailCount, TransaksiDetail::count());
+    }
+
+    public function test_hapus_transaksi_memperbarui_grafik_dan_ringkasan(): void
+    {
+        $bandol = MitraBandol::firstOrFail();
+        $beforeBeranda = $this->getJson('/api/beranda')->json('data.ringkasan_hari_ini.total_tonase_kg');
+
+        $createRes = $this->postJson('/api/transaksi?role=petugas', [
+            'id_bandol' => $bandol->id,
+            'items' => [
+                ['kode_tali' => 'TL-A01', 'harga_per_kg' => 70000, 'berat_kotor_kg' => 52],
+            ],
+        ]);
+        $createRes->assertCreated();
+        $txId = (int) $createRes->json('data.id_transaksi');
+
+        $afterAdd = $this->getJson('/api/beranda')->json('data.ringkasan_hari_ini.total_tonase_kg');
+        $this->assertEqualsWithDelta($beforeBeranda + 50, $afterAdd, 0.01);
+
+        $this->deleteJson("/api/transaksi/{$txId}?role=petugas")->assertOk();
+
+        $afterDel = $this->getJson('/api/beranda')->json('data.ringkasan_hari_ini.total_tonase_kg');
+        $this->assertEqualsWithDelta($beforeBeranda, $afterDel, 0.01);
+        $this->deleteJson("/api/transaksi/{$txId}?role=petugas")->assertNotFound();
     }
 }

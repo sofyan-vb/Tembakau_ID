@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app.dart';
 import '../../providers/auth_provider.dart';
 import 'app_toast.dart';
 
@@ -117,13 +118,25 @@ class LogoutConfirmHelper {
 
     if (confirmed != true || !context.mounted) return false;
 
-    AppToast.show(
-      context,
-      title: 'Logout Berhasil',
-      message: 'Sesi Anda telah diakhiri.',
-      type: ToastType.info,
-    );
     await auth.logout();
+    final rootCtx = TembakauIdApp.rootNavigatorKey.currentContext;
+    if (rootCtx != null && rootCtx.mounted) {
+      await AppToast.show(
+        rootCtx,
+        title: 'Logout Berhasil',
+        message: 'Sesi Anda telah diakhiri.',
+        type: ToastType.info,
+        iconKind: MessageIconKind.logout,
+      );
+    } else if (context.mounted) {
+      await AppToast.show(
+        context,
+        title: 'Logout Berhasil',
+        message: 'Sesi Anda telah diakhiri.',
+        type: ToastType.info,
+        iconKind: MessageIconKind.logout,
+      );
+    }
     return true;
   }
 }

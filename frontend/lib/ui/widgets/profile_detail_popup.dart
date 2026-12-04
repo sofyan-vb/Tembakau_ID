@@ -87,7 +87,7 @@ class _ProfileDetailCardState extends State<_ProfileDetailCard> {
   Future<void> _changePhoto({bool remove = false}) async {
     String? nextData;
     if (!remove) {
-      nextData = await ProfilePhotoPicker.pickImageAsDataUri();
+      nextData = await ProfilePhotoPicker.pickImageAsDataUri(context);
       if (nextData == null || !mounted) return;
     }
 
@@ -106,6 +106,7 @@ class _ProfileDetailCardState extends State<_ProfileDetailCard> {
             ? 'Foto profil dikembalikan ke bawaan.'
             : 'Foto profil berhasil disimpan.',
         type: ToastType.success,
+        iconKind: remove ? MessageIconKind.delete : MessageIconKind.photo,
       );
     } on ApiException catch (e) {
       if (!mounted) return;

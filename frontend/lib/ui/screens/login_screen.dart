@@ -72,8 +72,9 @@ class _LoginScreenState extends State<LoginScreen> {
       AppToast.show(
         context,
         title: 'Server API Diperbarui',
-        message: auth.baseUrl,
-        type: ToastType.info,
+        message: 'Terhubung ke ${auth.baseUrl}',
+        type: ToastType.success,
+        iconKind: MessageIconKind.server,
       );
     }
   }
@@ -378,6 +379,49 @@ class _ServerConfigDialogState extends State<_ServerConfigDialog> {
     Navigator.of(context).pop(value);
   }
 
+  void _selectPreset(String url) {
+    setState(() {
+      _ctrl.text = url;
+    });
+  }
+
+  Widget _presetChip(String label, String url) {
+    final selected = _ctrl.text.trim() == url;
+    return ChoiceChip(
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+      selected: selected,
+      selectedColor: AppTheme.primaryGreen.withValues(alpha: 0.16),
+      labelStyle: TextStyle(
+        color: selected ? AppTheme.primaryGreenDark : Colors.grey.shade800,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
+      onSelected: (_) => _selectPreset(url),
+    );
+  }
+
+  Widget _guideBullet(String text) {
+    final style = TextStyle(
+      fontSize: 11.5,
+      color: Colors.grey.shade800,
+      height: 1.4,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 12,
+            child: Text('•', style: style),
+          ),
+          Expanded(
+            child: Text(text, style: style),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -391,40 +435,78 @@ class _ServerConfigDialogState extends State<_ServerConfigDialog> {
             children: [
               TextField(
                 controller: _ctrl,
+                onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
-                  labelText: 'Base URL Laravel API',
-                  hintText: 'http://127.0.0.1:8000/api',
+                  labelText: 'Alamat Server API Laravel',
+                  hintText: AppConfig.lanWifiBaseUrl,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                'Pilih Cepat:',
+                'Pilih Alamat IP Sesuai Perangkat:',
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.grey.shade800,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  ActionChip(
-                    label: const Text('127.0.0.1 (ADB / Desktop)'),
-                    onPressed: () => _ctrl.text = 'http://127.0.0.1:8000/api',
+                  _presetChip(
+                    'HP 1 Wi-Fi (192.168.1.6)',
+                    AppConfig.lanWifiBaseUrl,
                   ),
-                  ActionChip(
-                    label: const Text('10.0.2.2 (Emulator)'),
-                    onPressed: () => _ctrl.text = 'http://10.0.2.2:8000/api',
+                  _presetChip(
+                    'Hotspot HP (192.168.43.1)',
+                    AppConfig.hotspotAndroidBaseUrl,
+                  ),
+                  _presetChip(
+                    'HP Kabel USB / Laptop (127.0.0.1)',
+                    AppConfig.localLoopbackBaseUrl,
+                  ),
+                  _presetChip(
+                    'Emulator Android (10.0.2.2)',
+                    AppConfig.androidEmulatorBaseUrl,
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                '• HP Fisik via ADB reverse: http://127.0.0.1:8000/api\n'
-                '• HP Fisik 1 Wi-Fi: http://<IP_LAN_PC>:8000/api',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceCream,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppTheme.borderSoft),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Panduan Pengisian:',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.grey.shade800,
+                      ),
+                    ),
+                    _guideBullet(
+                      'HP Fisik 1 Wi-Fi: pilih 192.168.1.6 (jika ganti Wi-Fi, ubah angka IP sesuai IPv4 Wi-Fi di laptop).',
+                    ),
+                    _guideBullet(
+                      'Hotspot HP: pilih 192.168.43.1 (sesuaikan jika IP gateway hotspot berbeda).',
+                    ),
+                    _guideBullet(
+                      'Kabel USB (adb reverse) / Web / Windows: pilih 127.0.0.1.',
+                    ),
+                    _guideBullet(
+                      'Emulator Android: pilih 10.0.2.2.',
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

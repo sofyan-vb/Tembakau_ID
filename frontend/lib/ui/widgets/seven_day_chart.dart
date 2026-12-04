@@ -12,6 +12,16 @@ class SevenDayChart extends StatelessWidget {
 
   const SevenDayChart({super.key, required this.items});
 
+  static String formatBarLabel(double kg) {
+    if (kg >= 10000) {
+      return '${(kg / 1000).toStringAsFixed(1)}k';
+    }
+    if ((kg - kg.roundToDouble()).abs() < 0.05) {
+      return AppFormatters.number(kg.round());
+    }
+    return kg.toStringAsFixed(1).replaceAll('.', ',');
+  }
+
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
@@ -26,7 +36,7 @@ class SevenDayChart extends StatelessWidget {
       (prev, e) => math.max(prev, e.totalKg),
     );
     final isEmptyAll = maxVal <= 0;
-    final maxY = isEmptyAll ? 100.0 : (maxVal * 1.25).ceilToDouble();
+    final maxY = isEmptyAll ? 100.0 : (maxVal * 1.3).ceilToDouble();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,41 +64,55 @@ class SevenDayChart extends StatelessWidget {
               ],
             ),
           ),
-        SizedBox(
-          height: 220,
-          child: BarChart(
-            duration: const Duration(milliseconds: 650),
-            curve: Curves.easeOutCubic,
-            BarChartData(
-              maxY: maxY,
-              minY: 0,
-              gridData: FlGridData(
-                show: true,
-                drawVerticalLine: false,
-                horizontalInterval: maxY / 4,
-                getDrawingHorizontalLine: (_) => FlLine(
-                  color: AppTheme.borderSoft,
-                  strokeWidth: 1,
-                  dashArray: [4, 4],
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: SizedBox(
+            height: 224,
+            child: BarChart(
+              duration: const Duration(milliseconds: 650),
+              curve: Curves.easeOutCubic,
+              BarChartData(
+                maxY: maxY,
+                minY: 0,
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  horizontalInterval: maxY / 4,
+                  getDrawingHorizontalLine: (_) => FlLine(
+                    color: AppTheme.borderSoft,
+                    strokeWidth: 1,
+                    dashArray: [4, 4],
+                  ),
                 ),
-              ),
-              borderData: FlBorderData(show: false),
-              barTouchData: BarTouchData(
-                enabled: true,
-                touchTooltipData: BarTouchTooltipData(
-                  getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                    final item = items[group.x];
-                    return BarTooltipItem(
-                      '${item.label} (${item.tanggal})\n${AppFormatters.kg(item.totalKg)}',
-                      const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    );
-                  },
+                borderData: FlBorderData(show: false),
+                barTouchData: BarTouchData(
+                  enabled: false,
+                  touchTooltipData: BarTouchTooltipData(
+                    getTooltipColor: (_) => Colors.transparent,
+                    tooltipPadding: EdgeInsets.zero,
+                    tooltipMargin: 3,
+                    fitInsideHorizontally: true,
+                    fitInsideVertically: false,
+                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                      final idx = group.x;
+                      if (idx < 0 || idx >= items.length) return null;
+                      final val = items[idx].totalKg;
+                      if (val <= 0) return null;
+                      final isToday = idx == items.length - 1;
+                      return BarTooltipItem(
+                        formatBarLabel(val),
+                        TextStyle(
+                          color: isToday
+                              ? AppTheme.accentAmber
+                              : AppTheme.primaryGreenDark,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 9.5,
+                          height: 1.0,
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
               titlesData: FlTitlesData(
                 topTitles: const AxisTitles(
                   sideTitles: SideTitles(showTitles: false),
@@ -146,6 +170,8 @@ class SevenDayChart extends StatelessWidget {
                 final isToday = idx == items.length - 1;
                 return BarChartGroupData(
                   x: idx,
+                  showingTooltipIndicators:
+                      !isEmptyAll && item.totalKg > 0 ? const [0] : const [],
                   barRods: [
                     BarChartRodData(
                       toY: item.totalKg,
@@ -167,6 +193,7 @@ class SevenDayChart extends StatelessWidget {
               }),
             ),
           ),
+        ),
         ),
         const SizedBox(height: 10),
         Wrap(

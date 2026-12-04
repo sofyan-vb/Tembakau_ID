@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoTransactionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -38,7 +39,7 @@ class BiAndIntelligenceTest extends TestCase
 
     public function test_endpoint_bi_rekap_hpp_dan_profil_saas(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoTransactionSeeder::class);
 
         $beranda = $this->getJson('/api/beranda');
         $beranda->assertOk()
@@ -67,7 +68,7 @@ class BiAndIntelligenceTest extends TestCase
 
     public function test_endpoint_ba_decision_tree_spk_fuzzy_ahp_dan_export_dataset(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoTransactionSeeder::class);
 
         $baRes = $this->postJson('/api/ba/prediksi-mutu', [
             'warna' => 'kuning keemasan',
@@ -112,5 +113,19 @@ class BiAndIntelligenceTest extends TestCase
         $exportCsv = $this->get('/api/dataset/export?format=csv');
         $exportCsv->assertOk();
         $this->assertStringContainsString('text/csv', (string) $exportCsv->headers->get('Content-Type'));
+    }
+
+    public function test_seeder_awal_kosong_tanpa_transaksi_dan_bandol_sembarangan(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $res = $this->getJson('/api/beranda');
+        $res->assertOk()
+            ->assertJsonPath('data.ringkasan_hari_ini.total_tonase_kg', 0)
+            ->assertJsonPath('data.ringkasan_hari_ini.total_nilai_pembelian', 0);
+
+        $this->getJson('/api/bandol')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 }

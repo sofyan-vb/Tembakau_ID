@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -14,10 +17,12 @@ import 'package:tembakau_id/models/user_model.dart';
 import 'package:tembakau_id/providers/auth_provider.dart';
 import 'package:tembakau_id/ui/widgets/account_profile_page.dart';
 import 'package:tembakau_id/ui/widgets/app_bar_profile_action.dart';
+import 'package:tembakau_id/ui/widgets/app_toast.dart';
 import 'package:tembakau_id/ui/widgets/dashboard_hero_layout.dart';
 import 'package:tembakau_id/ui/widgets/kpi_card.dart';
 import 'package:tembakau_id/ui/widgets/live_clock_badge.dart';
 import 'package:tembakau_id/ui/widgets/logout_confirm_dialog.dart';
+import 'package:tembakau_id/ui/widgets/photo_crop_dialog.dart';
 import 'package:tembakau_id/ui/widgets/profile_detail_popup.dart';
 import 'package:tembakau_id/ui/widgets/seven_day_chart.dart';
 import 'package:tembakau_id/ui/widgets/user_avatar_widget.dart';
@@ -292,6 +297,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Rp 999.999.999'), findsOneWidget);
+      final barChart = tester.widget<BarChart>(find.byType(BarChart));
+      expect(barChart.data.barGroups[0].showingTooltipIndicators, [0]);
+      expect(barChart.data.barGroups[1].showingTooltipIndicators, isEmpty);
+      expect(SevenDayChart.formatBarLabel(260), '260');
+      expect(SevenDayChart.formatBarLabel(42.5), '42,5');
+      expect(SevenDayChart.formatBarLabel(12500), '12.5k');
       expect(tester.takeException(), isNull);
     });
 
@@ -587,6 +598,192 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ubah Foto'), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('PhotoCropDialog displays interactive crop frame on 360px screen', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final sampleBytes = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2Z0AAAAASUVORK5CYII=',
+      );
+
+      String? croppedResult = 'unset';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () async {
+                  croppedResult = await PhotoCropDialog.show(
+                    context,
+                    imageBytes: sampleBytes,
+                  );
+                },
+                child: const Text('Buka Crop'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka Crop'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Atur Bingkai Foto'), findsOneWidget);
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(find.byType(Slider), findsOneWidget);
+      expect(find.text('Gunakan Foto'), findsOneWidget);
+
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+
+      expect(croppedResult, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('AppToast.show renders centered Logout-style modal dialog', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => AppToast.show(
+                    context,
+                    title: 'Simpan Berhasil',
+                    message: 'Data transaksi telah dicatat ke database.',
+                    type: ToastType.success,
+                  ),
+                  child: const Text('Tampilkan Pesan'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Tampilkan Pesan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Simpan Berhasil'), findsOneWidget);
+      expect(find.text('Data transaksi telah dicatat ke database.'), findsOneWidget);
+      expect(find.byType(AnimatedMessageIcon), findsOneWidget);
+      expect(find.text('OK'), findsOneWidget);
+
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Simpan Berhasil'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('AnimatedMessageIcon renders cleanly for all ToastType variants', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Row(
+              children: [
+                AnimatedMessageIcon(
+                  type: ToastType.success,
+                  color: Colors.green,
+                  backgroundColor: Color(0xFFE8F5E9),
+                ),
+                AnimatedMessageIcon(
+                  type: ToastType.error,
+                  color: Colors.red,
+                  backgroundColor: Color(0xFFFFEBEE),
+                ),
+                AnimatedMessageIcon(
+                  type: ToastType.warning,
+                  color: Colors.orange,
+                  backgroundColor: Color(0xFFFFF4E5),
+                ),
+                AnimatedMessageIcon(
+                  type: ToastType.info,
+                  color: Colors.teal,
+                  backgroundColor: Color(0xFFE6F0EC),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AnimatedMessageIcon), findsNWidgets(4));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Server config shows all IP presets and displays server-done icon on save', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final auth = AuthProvider();
+      await auth.initialize();
+
+      await tester.pumpWidget(TembakauIdApp(authProviderOverride: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ubah'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('HP 1 Wi-Fi (192.168.1.6)'), findsOneWidget);
+      expect(find.text('Hotspot HP (192.168.43.1)'), findsOneWidget);
+      expect(find.text('HP Kabel USB / Laptop (127.0.0.1)'), findsOneWidget);
+      expect(find.text('Emulator Android (10.0.2.2)'), findsOneWidget);
+
+      await tester.tap(find.text('HP 1 Wi-Fi (192.168.1.6)'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server API Diperbarui'), findsOneWidget);
+      expect(find.byIcon(Icons.cloud_done_rounded), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(auth.baseUrl, 'http://192.168.1.6:8000/api');
+      expect(tester.takeException(), isNull);
+    });
+
+    test('RekapHarianResponse parses daftar_transaksi accurately', () {
+      final rekap = RekapHarianResponse.fromJson({
+        'tanggal': '2026-12-04',
+        'data': [
+          {
+            'id_bandol': 1,
+            'barcode_id': 'BND-0824',
+            'nama_bandol': 'Mas Beni',
+            'jumlah_transaksi': 1,
+            'total_bersih_kg': 50.0,
+            'total_harga': 3500000,
+          },
+        ],
+        'daftar_transaksi': [
+          {
+            'id_transaksi': 11,
+            'no_nota': 'TBK-20261204-001',
+            'id_bandol': 1,
+            'barcode_id': 'BND-0824',
+            'nama_bandol': 'Mas Beni',
+            'waktu': '09:15 WIB',
+            'total_bersih_kg': 50.0,
+            'total_harga': 3500000,
+          },
+        ],
+      });
+      expect(rekap.daftarTransaksi.length, 1);
+      expect(rekap.daftarTransaksi.first.noNota, 'TBK-20261204-001');
+      expect(rekap.daftarTransaksi.first.idTransaksi, 11);
     });
   });
 }

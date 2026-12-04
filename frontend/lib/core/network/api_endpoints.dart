@@ -15,6 +15,7 @@ class ApiEndpoints {
       '/bandol/scan/${Uri.encodeComponent(barcodeId)}';
   static const String masterGrade = '/master-grade';
   static const String transaksi = '/transaksi';
+  static String transaksiDetail(int id) => '/transaksi/$id';
   static String transaksiNota(int id) => '/transaksi/$id/nota';
 
   static const String prediksiMutu = '/ba/prediksi-mutu';

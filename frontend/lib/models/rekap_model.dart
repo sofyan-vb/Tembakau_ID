@@ -29,11 +29,51 @@ class RekapBandolItem {
   }
 }
 
+class RekapTransaksiItem {
+  final int idTransaksi;
+  final String noNota;
+  final int idBandol;
+  final String barcodeId;
+  final String namaBandol;
+  final String waktu;
+  final double totalBersihKg;
+  final int totalHarga;
+
+  const RekapTransaksiItem({
+    required this.idTransaksi,
+    required this.noNota,
+    required this.idBandol,
+    required this.barcodeId,
+    required this.namaBandol,
+    required this.waktu,
+    required this.totalBersihKg,
+    required this.totalHarga,
+  });
+
+  factory RekapTransaksiItem.fromJson(Map<String, dynamic> json) {
+    return RekapTransaksiItem(
+      idTransaksi: AppFormatters.toInt(json['id_transaksi']),
+      noNota: (json['no_nota'] ?? '').toString(),
+      idBandol: AppFormatters.toInt(json['id_bandol']),
+      barcodeId: (json['barcode_id'] ?? '').toString(),
+      namaBandol: (json['nama_bandol'] ?? '').toString(),
+      waktu: (json['waktu'] ?? '').toString(),
+      totalBersihKg: AppFormatters.toDouble(json['total_bersih_kg']),
+      totalHarga: AppFormatters.toInt(json['total_harga']),
+    );
+  }
+}
+
 class RekapHarianResponse {
   final String tanggal;
   final List<RekapBandolItem> data;
+  final List<RekapTransaksiItem> daftarTransaksi;
 
-  const RekapHarianResponse({required this.tanggal, required this.data});
+  const RekapHarianResponse({
+    required this.tanggal,
+    required this.data,
+    this.daftarTransaksi = const [],
+  });
 
   int get totalTransaksi =>
       data.fold(0, (sum, item) => sum + item.jumlahTransaksi);
@@ -45,11 +85,19 @@ class RekapHarianResponse {
 
   factory RekapHarianResponse.fromJson(Map<String, dynamic> json) {
     final rows = json['data'] as List<dynamic>? ?? const [];
+    final txRows = json['daftar_transaksi'] as List<dynamic>? ?? const [];
     return RekapHarianResponse(
       tanggal: (json['tanggal'] ?? '').toString(),
       data: rows
           .map(
             (e) => RekapBandolItem.fromJson(Map<String, dynamic>.from(e as Map)),
+          )
+          .toList(),
+      daftarTransaksi: txRows
+          .map(
+            (e) => RekapTransaksiItem.fromJson(
+              Map<String, dynamic>.from(e as Map),
+            ),
           )
           .toList(),
     );

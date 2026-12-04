@@ -29,6 +29,7 @@ class DatasetExportHelper {
           title: 'Ekspor CSV Berhasil',
           message: 'Dataset CSV disalin ke clipboard (mode Web).',
           type: ToastType.success,
+          iconKind: MessageIconKind.download,
         );
         return;
       }
@@ -39,12 +40,14 @@ class DatasetExportHelper {
       await file.writeAsString(csv, flush: true);
 
       if (!context.mounted) return;
-      AppToast.show(
+      await AppToast.show(
         context,
         title: 'Ekspor CSV Berhasil',
         message: 'File dataset disimpan ke folder Dokumen.',
         type: ToastType.success,
+        iconKind: MessageIconKind.download,
       );
+      if (!context.mounted) return;
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -68,8 +71,10 @@ class DatasetExportHelper {
                 Navigator.of(ctx).pop();
                 AppToast.show(
                   context,
+                  title: 'CSV Disalin',
                   message: 'Isi CSV disalin ke clipboard.',
-                  type: ToastType.info,
+                  type: ToastType.success,
+                  iconKind: MessageIconKind.download,
                 );
               },
               child: const Text('Salin Isi CSV'),

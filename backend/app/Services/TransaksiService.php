@@ -217,6 +217,28 @@ class TransaksiService
         ];
     }
 
+    /**
+     * Menghapus transaksi beserta detail timbangan dan penilaian SPK terkait secara ACID.
+     */
+    public function hapusTransaksi(int $idTransaksi): bool
+    {
+        return DB::transaction(function () use ($idTransaksi): bool {
+            $transaksi = Transaksi::find($idTransaksi);
+            if (! $transaksi instanceof Transaksi) {
+                return false;
+            }
+
+            $detailIds = TransaksiDetail::where('id_transaksi', $transaksi->id)->pluck('id');
+            if ($detailIds->isNotEmpty()) {
+                PenilaianMutuSpk::whereIn('id_transaksi_detail', $detailIds)->delete();
+            }
+            TransaksiDetail::where('id_transaksi', $transaksi->id)->delete();
+            $transaksi->delete();
+
+            return true;
+        });
+    }
+
     private function generateNoNota(Carbon $now): string
     {
         $prefix = sprintf('%s-%s-', config('tembakau.nota_prefix', 'TBK'), $now->format('Ymd'));

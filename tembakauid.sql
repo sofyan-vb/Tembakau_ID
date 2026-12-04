@@ -184,15 +184,6 @@ CREATE TABLE `mitra_bandol` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `mitra_bandol`
---
-
-INSERT INTO `mitra_bandol` (`id`, `barcode_id`, `nama_bandol`, `no_hp`, `asal_daerah`, `created_at`) VALUES
-(1, 'BND-0824', 'Mas Beni', '081234567801', 'Pamekasan', '2026-11-30 17:00:55'),
-(2, 'BND-0825', 'Pak Mat', '081234567802', 'Sumenep', '2026-11-30 17:00:55'),
-(3, 'BND-0826', 'Haji Mansur', '081234567803', 'Sampang', '2026-11-30 17:00:55');
-
 -- --------------------------------------------------------
 
 --
@@ -211,32 +202,6 @@ CREATE TABLE `penilaian_mutu_spk` (
   `rekomendasi_grade` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `penilaian_mutu_spk`
---
-
-INSERT INTO `penilaian_mutu_spk` (`id`, `id_transaksi_detail`, `c1_warna`, `c2_kekeringan`, `c3_aroma`, `c4_kerapian`, `hasil_ba_mutu`, `skor_fuzzy_ahp`, `rekomendasi_grade`, `created_at`) VALUES
-(1, 1, '5', '4', '5', '4', 'Mutu Tinggi', '0.8740', 'Grade A', '2026-11-30 17:00:55'),
-(2, 2, '4', '3', '4', '3', 'Mutu Sedang', '0.7200', 'Grade B', '2026-11-30 17:00:55'),
-(3, 3, '4', '3', '4', '3', 'Mutu Sedang', '0.7200', 'Grade B', '2026-11-30 17:00:55'),
-(4, 4, '2', '3', '2', '2', 'Mutu Standar', '0.4800', 'Grade C', '2026-11-30 17:00:55'),
-(5, 5, '5', '4', '5', '4', 'Mutu Tinggi', '0.8740', 'Grade A', '2026-11-30 17:00:55'),
-(6, 6, '5', '4', '5', '4', 'Mutu Tinggi', '0.8740', 'Grade A', '2026-11-30 17:00:55'),
-(7, 7, '4', '3', '4', '3', 'Mutu Sedang', '0.7200', 'Grade B', '2026-11-30 17:00:55'),
-(8, 8, '4', '3', '4', '3', 'Mutu Sedang', '0.7200', 'Grade B', '2026-11-30 17:00:55'),
-(9, 9, '2', '3', '2', '2', 'Mutu Standar', '0.4800', 'Grade C', '2026-11-30 17:00:55'),
-(10, 10, '5', '4', '5', '4', 'Mutu Tinggi', '0.8740', 'Grade A', '2026-11-30 17:00:55'),
-(11, 11, '5', '4', '5', '4', 'Mutu Tinggi', '0.8740', 'Grade A', '2026-11-30 17:00:55'),
-(12, 12, '4', '3', '4', '3', 'Mutu Sedang', '0.7200', 'Grade B', '2026-11-30 17:00:55'),
-(13, 13, '2', '3', '2', '2', 'Mutu Standar', '0.4800', 'Grade C', '2026-11-30 17:00:55'),
-(14, 14, '5', '4', '5', '4', 'Mutu Tinggi', '0.8740', 'Grade A', '2026-11-30 17:00:55'),
-(15, 15, '4', '3', '4', '3', 'Mutu Sedang', '0.7200', 'Grade B', '2026-11-30 17:00:55'),
-(16, 16, '4', '3', '4', '3', 'Mutu Sedang', '0.7200', 'Grade B', '2026-11-30 17:00:55'),
-(17, 17, '4', '3', '4', '3', 'Mutu Sedang', '0.7200', 'Grade B', '2026-11-30 17:00:55'),
-(18, 18, '4', '3', '4', '3', 'Mutu Sedang', '0.7200', 'Grade B', '2026-11-30 17:00:55'),
-(19, 19, '5', '4', '5', '4', 'Mutu Tinggi', '0.8740', 'Grade A', '2026-11-30 17:00:55'),
-(20, 20, '2', '3', '2', '2', 'Mutu Standar', '0.4800', 'Grade C', '2026-11-30 17:00:55');
 
 -- --------------------------------------------------------
 
@@ -272,14 +237,6 @@ CREATE TABLE `sessions` (
   `last_activity` int NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `sessions`
---
-
-INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('braETSxZgAJWXYYQOHUOfJFN0PIurX9qfE8ipgqY', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiSjV0dks5WTZPNkpFRHNZNlZxY29RUzJtWnZJalVhOGFtUHVqQXpVMSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6MjE6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMCI7czo1OiJyb3V0ZSI7Tjt9czo2OiJfZmxhc2giO2E6Mjp7czozOiJvbGQiO2E6MDp7fXM6MzoibmV3IjthOjA6e319fQ==', 1796058133),
-('RyxSbCA6Vg7HO4He0UODorP32NhMHhUUQZjLnYOx', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiOHo3VE94akh1WktQQlZzWEZtWHgyemNTU290NkZxdW9qdlB3Z1F6OCI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6MjE6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMCI7czo1OiJyb3V0ZSI7Tjt9czo2OiJfZmxhc2giO2E6Mjp7czozOiJvbGQiO2E6MDp7fXM6MzoibmV3IjthOjA6e319fQ==', 1796058120);
-
 -- --------------------------------------------------------
 
 --
@@ -298,24 +255,6 @@ CREATE TABLE `transaksi` (
   `total_harga` bigint NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `transaksi`
---
-
-INSERT INTO `transaksi` (`id`, `no_nota`, `id_bandol`, `id_petugas`, `tanggal_waktu`, `total_kotor_kg`, `total_potongan_kg`, `total_bersih_kg`, `total_harga`) VALUES
-(1, 'TBK-20261125-001', 1, 2, '2026-11-25 09:15:00', '114.00', '4.00', '110.00', 6500000),
-(2, 'TBK-20261125-002', 2, 2, '2026-11-25 13:15:00', '154.00', '4.00', '150.00', 6800000),
-(3, 'TBK-20261127-001', 3, 2, '2026-11-27 10:15:00', '194.00', '4.00', '190.00', 13300000),
-(4, 'TBK-20261127-002', 1, 2, '2026-11-27 14:15:00', '112.00', '2.00', '110.00', 5500000),
-(5, 'TBK-20261128-001', 2, 2, '2026-11-28 08:15:00', '154.00', '4.00', '150.00', 6900000),
-(6, 'TBK-20261128-002', 3, 2, '2026-11-28 11:15:00', '82.00', '2.00', '80.00', 5600000),
-(7, 'TBK-20261129-001', 1, 2, '2026-11-29 09:15:00', '154.00', '4.00', '150.00', 8900000),
-(8, 'TBK-20261129-002', 2, 2, '2026-11-29 15:15:00', '102.00', '2.00', '100.00', 4000000),
-(9, 'TBK-20261130-001', 3, 2, '2026-11-30 09:15:00', '224.00', '4.00', '220.00', 13400000),
-(10, 'TBK-20261130-002', 1, 2, '2026-11-30 14:15:00', '92.00', '2.00', '90.00', 4500000),
-(11, 'TBK-20261201-001', 1, 2, '2026-12-01 08:15:00', '244.00', '4.00', '240.00', 12000000),
-(12, 'TBK-20261201-002', 2, 2, '2026-12-01 10:15:00', '184.00', '4.00', '180.00', 9600000);
-
 -- --------------------------------------------------------
 
 --
@@ -333,32 +272,6 @@ CREATE TABLE `transaksi_detail` (
   `berat_bersih_kg` decimal(10,2) NOT NULL,
   `subtotal` bigint NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `transaksi_detail`
---
-
-INSERT INTO `transaksi_detail` (`id`, `id_transaksi`, `id_grade`, `kode_tali`, `harga_per_kg`, `berat_kotor_kg`, `potongan_kg`, `berat_bersih_kg`, `subtotal`) VALUES
-(1, 1, 1, 'TL-A01', 70000, '52.00', '2.00', '50.00', 3500000),
-(2, 1, 2, 'TL-B01', 50000, '62.00', '2.00', '60.00', 3000000),
-(3, 2, 2, 'TL-B01', 50000, '82.00', '2.00', '80.00', 4000000),
-(4, 2, 3, 'TL-C01', 40000, '72.00', '2.00', '70.00', 2800000),
-(5, 3, 1, 'TL-A01', 70000, '102.00', '2.00', '100.00', 7000000),
-(6, 3, 1, 'TL-A01', 70000, '92.00', '2.00', '90.00', 6300000),
-(7, 4, 2, 'TL-B01', 50000, '112.00', '2.00', '110.00', 5500000),
-(8, 5, 2, 'TL-B01', 50000, '92.00', '2.00', '90.00', 4500000),
-(9, 5, 3, 'TL-C01', 40000, '62.00', '2.00', '60.00', 2400000),
-(10, 6, 1, 'TL-A01', 70000, '82.00', '2.00', '80.00', 5600000),
-(11, 7, 1, 'TL-A01', 70000, '72.00', '2.00', '70.00', 4900000),
-(12, 7, 2, 'TL-B01', 50000, '82.00', '2.00', '80.00', 4000000),
-(13, 8, 3, 'TL-C01', 40000, '102.00', '2.00', '100.00', 4000000),
-(14, 9, 1, 'TL-A01', 70000, '122.00', '2.00', '120.00', 8400000),
-(15, 9, 2, 'TL-B01', 50000, '102.00', '2.00', '100.00', 5000000),
-(16, 10, 2, 'TL-B01', 50000, '92.00', '2.00', '90.00', 4500000),
-(17, 11, 2, 'TL-B01', 50000, '122.00', '2.00', '120.00', 6000000),
-(18, 11, 2, 'TL-B01', 50000, '122.00', '2.00', '120.00', 6000000),
-(19, 12, 1, 'TL-A01', 70000, '82.00', '2.00', '80.00', 5600000),
-(20, 12, 3, 'TL-C01', 40000, '102.00', '2.00', '100.00', 4000000);
 
 -- --------------------------------------------------------
 

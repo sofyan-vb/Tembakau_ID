@@ -125,6 +125,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
         title: 'Pengguna Dihapus',
         message: 'Akun @${user.username} berhasil dihapus.',
         type: ToastType.success,
+        iconKind: MessageIconKind.delete,
       );
       await _loadUsers();
     } on ApiException catch (e) {
@@ -529,7 +530,7 @@ class _AdminUserFormDialogState extends State<_AdminUserFormDialog> {
                                 ? null
                                 : () async {
                                     final picked = await ProfilePhotoPicker
-                                        .pickImageAsDataUri();
+                                        .pickImageAsDataUri(context);
                                     if (picked != null && mounted) {
                                       setState(() {
                                         _fotoProfil = picked;

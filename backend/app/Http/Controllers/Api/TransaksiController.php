@@ -58,4 +58,21 @@ class TransaksiController extends Controller
             'data' => $nota,
         ]);
     }
+
+    public function destroy(int $id): JsonResponse
+    {
+        $deleted = $this->transaksiService->hapusTransaksi($id);
+
+        if (! $deleted) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Transaksi tidak ditemukan.',
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Transaksi berhasil dihapus dan grafik diperbarui.',
+        ]);
+    }
 }

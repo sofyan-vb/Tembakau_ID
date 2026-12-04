@@ -117,4 +117,14 @@ class PosTimbangService {
       throw ApiClient.parseError(e);
     }
   }
+
+  Future<void> deleteTransaksi(int idTransaksi) async {
+    try {
+      await client.dio.delete<Map<String, dynamic>>(
+        ApiEndpoints.transaksiDetail(idTransaksi),
+      );
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
 }

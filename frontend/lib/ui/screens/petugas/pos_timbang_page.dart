@@ -267,11 +267,15 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
         }
       });
 
-      _showSnack(
-        'Nota ${res.noNota} tersimpan (${AppFormatters.kg(res.totalBersihKg)} • ${AppFormatters.rupiah(res.totalHarga)})',
+      await AppToast.show(
+        context,
+        title: 'Transaksi Tersimpan',
+        message:
+            'Nota ${res.noNota} tersimpan (${AppFormatters.kg(res.totalBersihKg)} • ${AppFormatters.rupiah(res.totalHarga)})',
         type: ToastType.success,
       );
 
+      if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (_) => NotaPreviewDialog(idTransaksi: res.idTransaksi),
