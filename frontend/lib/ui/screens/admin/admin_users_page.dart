@@ -598,15 +598,15 @@ class _AdminUserFormDialogState extends State<_AdminUserFormDialog> {
                   items: const [
                     DropdownMenuItem(
                       value: 'pemilik',
-                      child: Text('Pemilik Gudang (Mobile BI & SaaS)'),
+                      child: Text('Pemilik Gudang (Pantau Usaha & Laporan)'),
                     ),
                     DropdownMenuItem(
                       value: 'petugas',
-                      child: Text('Petugas Gudang (Pos Timbang & Sortir)'),
+                      child: Text('Petugas Sortir (Pos Timbang & Sortir)'),
                     ),
                     DropdownMenuItem(
                       value: 'admin',
-                      child: Text('Admin Sistem (Kelola Akses & SaaS)'),
+                      child: Text('Admin Sistem (Kelola Akses & Layanan)'),
                     ),
                   ],
                   onChanged: isSelf

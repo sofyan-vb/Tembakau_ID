@@ -254,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const Divider(),
                           const SizedBox(height: 10),
                           Text(
-                            'Isi Cepat Akun Uji (Seeder):',
+                            'Isi Cepat Akun Uji:',
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey.shade700,

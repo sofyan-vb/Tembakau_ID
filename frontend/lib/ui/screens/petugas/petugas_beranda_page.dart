@@ -123,7 +123,7 @@ class _PetugasBerandaPageState extends State<PetugasBerandaPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Menampilkan tren harian (zero-filled bila tidak ada transaksi).',
+                  'Otomatis bernilai 0 jika belum ada setoran masuk.',
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                 ),
                 const SizedBox(height: 14),

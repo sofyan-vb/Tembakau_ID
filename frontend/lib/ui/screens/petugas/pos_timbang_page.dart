@@ -404,7 +404,7 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Mendukung USB scanner keyboard wedge atau input manual kode mitra (contoh: BND-0824).',
+                  'Mendukung alat scan barcode USB atau ketik manual kode mitra (contoh: BND-0824).',
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                 ),
                 const SizedBox(height: 12),

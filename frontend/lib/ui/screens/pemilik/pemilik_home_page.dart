@@ -119,7 +119,7 @@ class _PemilikHomePageState extends State<PemilikHomePage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Agregasi harian otomatis (zero-filled bila kosong).',
+                  'Otomatis bernilai 0 jika belum ada setoran masuk.',
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                 ),
                 const SizedBox(height: 14),

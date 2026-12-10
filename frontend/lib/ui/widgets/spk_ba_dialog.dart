@@ -223,7 +223,7 @@ class _SpkBaDialogState extends State<SpkBaDialog> {
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
-                  'Gunakan atribut deskriptif untuk BA Decision Tree',
+                  'Pilih ciri fisik daun (BA Decision Tree)',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 value: _useDescriptiveForBa,
@@ -432,7 +432,7 @@ class _SpkBaDialogState extends State<SpkBaDialog> {
                       ),
                       const Divider(height: 16),
                       Text(
-                        'BA Decision Tree: ${_baResult!.kelasMutu} (${_baResult!.rekomendasiGrade}, Confidence ${(_baResult!.confidence * 100).toStringAsFixed(0)}%)',
+                        'BA Decision Tree: ${_baResult!.kelasMutu} (${_baResult!.rekomendasiGrade}, Keyakinan ${(_baResult!.confidence * 100).toStringAsFixed(0)}%)',
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
