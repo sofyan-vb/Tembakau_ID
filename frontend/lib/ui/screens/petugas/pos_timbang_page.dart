@@ -10,13 +10,16 @@ import '../../../models/mitra_bandol_model.dart';
 import '../../../models/transaksi_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/barcode_camera_scanner_page.dart';
 import '../../widgets/live_clock_badge.dart';
 import '../../widgets/nota_preview_dialog.dart';
 import '../../widgets/spk_ba_dialog.dart';
 import '../../widgets/tambah_bandol_dialog.dart';
 
 class PosTimbangPage extends StatefulWidget {
-  const PosTimbangPage({super.key});
+  final Future<String?> Function(BuildContext context)? cameraScannerOverride;
+
+  const PosTimbangPage({super.key, this.cameraScannerOverride});
 
   @override
   State<PosTimbangPage> createState() => _PosTimbangPageState();
@@ -98,6 +101,21 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
       setState(() => _loadingGrades = false);
       _showSnack(e.message, isError: true);
     }
+  }
+
+  Future<void> _openCameraScanner() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final scanned = widget.cameraScannerOverride != null
+        ? await widget.cameraScannerOverride!(context)
+        : await BarcodeCameraScannerPage.scan(context);
+    if (scanned == null || !mounted) return;
+    final clean = scanned.trim();
+    if (clean.isEmpty) return;
+
+    setState(() {
+      _barcodeCtrl.text = clean;
+    });
+    await _scanBarcode();
   }
 
   Future<void> _scanBarcode() async {
@@ -404,74 +422,62 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Mendukung alat scan barcode USB atau ketik manual kode mitra (contoh: BND-0824).',
+                  'Ketik manual kode mitra, pakai scanner USB, atau tekan ikon kamera untuk scan barcode/QR (contoh: BND-0824).',
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                 ),
                 const SizedBox(height: 12),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final narrow = constraints.maxWidth < 420;
+                    final barcodeField = TextField(
+                      controller: _barcodeCtrl,
+                      focusNode: _barcodeFocus,
+                      onSubmitted: (_) => _scanBarcode(),
+                      decoration: InputDecoration(
+                        labelText: 'Barcode ID Mitra Bandol',
+                        hintText: 'Contoh: BND-0824',
+                        prefixIcon: const Icon(Icons.qr_code_scanner),
+                        suffixIcon: IconButton(
+                          tooltip: 'Buka Kamera Scan Barcode',
+                          onPressed:
+                              _scanningBarcode ? null : _openCameraScanner,
+                          icon: const Icon(
+                            Icons.camera_alt_rounded,
+                            color: AppTheme.primaryGreen,
+                          ),
+                        ),
+                      ),
+                    );
+                    final scanButton = FilledButton.icon(
+                      onPressed: _scanningBarcode ? null : _scanBarcode,
+                      icon: _scanningBarcode
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.search),
+                      label: Text(narrow ? 'Cari / Scan Barcode' : 'Cari / Scan'),
+                    );
+
                     if (narrow) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          TextField(
-                            controller: _barcodeCtrl,
-                            focusNode: _barcodeFocus,
-                            onSubmitted: (_) => _scanBarcode(),
-                            decoration: const InputDecoration(
-                              labelText: 'Barcode ID Mitra Bandol',
-                              hintText: 'Contoh: BND-0824',
-                              prefixIcon: Icon(Icons.qr_code_scanner),
-                            ),
-                          ),
+                          barcodeField,
                           const SizedBox(height: 10),
-                          FilledButton.icon(
-                            onPressed: _scanningBarcode ? null : _scanBarcode,
-                            icon: _scanningBarcode
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Icon(Icons.search),
-                            label: const Text('Cari / Scan Barcode'),
-                          ),
+                          scanButton,
                         ],
                       );
                     }
                     return Row(
                       children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _barcodeCtrl,
-                            focusNode: _barcodeFocus,
-                            onSubmitted: (_) => _scanBarcode(),
-                            decoration: const InputDecoration(
-                              labelText: 'Barcode ID Mitra Bandol',
-                              hintText: 'Contoh: BND-0824',
-                              prefixIcon: Icon(Icons.qr_code_scanner),
-                            ),
-                          ),
-                        ),
+                        Expanded(child: barcodeField),
                         const SizedBox(width: 10),
-                        FilledButton.icon(
-                          onPressed: _scanningBarcode ? null : _scanBarcode,
-                          icon: _scanningBarcode
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(Icons.search),
-                          label: const Text('Cari / Scan'),
-                        ),
+                        scanButton,
                       ],
                     );
                   },

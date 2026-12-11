@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,7 @@ import 'package:tembakau_id/models/spk_model.dart';
 import 'package:tembakau_id/models/transaksi_model.dart';
 import 'package:tembakau_id/models/user_model.dart';
 import 'package:tembakau_id/providers/auth_provider.dart';
+import 'package:tembakau_id/ui/screens/petugas/pos_timbang_page.dart';
 import 'package:tembakau_id/ui/widgets/account_profile_page.dart';
 import 'package:tembakau_id/ui/widgets/app_bar_profile_action.dart';
 import 'package:tembakau_id/ui/widgets/app_toast.dart';
@@ -804,5 +806,101 @@ void main() {
       expect(rekap.daftarTransaksi.first.noNota, 'TBK-20261204-001');
       expect(rekap.daftarTransaksi.first.idTransaksi, 11);
     });
+
+    testWidgets(
+      'PosTimbang keeps manual barcode TextField and triggers camera scan icon',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final auth = AuthProvider();
+        await auth.initialize();
+        auth.setTestUser(
+          const UserModel(
+            id: 3,
+            nama: 'Petugas Sortir',
+            username: 'petugas',
+            role: 'petugas',
+            shift: 'Shift Pagi',
+          ),
+        );
+
+        auth.apiClient.dio.interceptors.insert(
+          0,
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == '/bandol') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {'status': 'success', 'data': []},
+                  ),
+                );
+              }
+              if (options.path == '/master-grade') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {'status': 'success', 'data': []},
+                  ),
+                );
+              }
+              if (options.path == '/bandol/scan/BND-0824') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'id': 1,
+                        'barcode_id': 'BND-0824',
+                        'nama_bandol': 'Mas Beni',
+                        'asal_daerah': 'Temanggung',
+                      },
+                    },
+                  ),
+                );
+              }
+              return handler.next(options);
+            },
+          ),
+        );
+
+        var cameraTriggered = false;
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AuthProvider>.value(
+            value: auth,
+            child: MaterialApp(
+              home: Scaffold(
+                body: PosTimbangPage(
+                  cameraScannerOverride: (_) async {
+                    cameraTriggered = true;
+                    return 'BND-0824';
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Barcode ID Mitra Bandol'), findsOneWidget);
+        expect(find.byIcon(Icons.camera_alt_rounded), findsOneWidget);
+
+        await tester.tap(find.byIcon(Icons.camera_alt_rounded));
+        await tester.pumpAndSettle();
+
+        expect(cameraTriggered, isTrue);
+        expect(
+          find.text('Mitra ditemukan: Mas Beni (BND-0824)'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+        expect(find.text('Mas Beni (BND-0824)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
