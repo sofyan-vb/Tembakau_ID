@@ -28,8 +28,8 @@ class ApiClient {
     dio = Dio(
       BaseOptions(
         baseUrl: _normalizeBaseUrl(baseUrl),
-        connectTimeout: const Duration(seconds: 12),
-        receiveTimeout: const Duration(seconds: 15),
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 20),
         headers: const {
           'Accept': 'application/json',
           'Content-Type': 'application/json',
@@ -69,6 +69,12 @@ class ApiClient {
     var clean = url.trim();
     while (clean.endsWith('/')) {
       clean = clean.substring(0, clean.length - 1);
+    }
+    if (clean.isNotEmpty && !clean.endsWith('/api')) {
+      final uri = Uri.tryParse(clean);
+      if (uri != null && (uri.path.isEmpty || uri.path == '/')) {
+        clean = '$clean/api';
+      }
     }
     return clean;
   }

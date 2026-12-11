@@ -730,12 +730,18 @@ void main() {
       final auth = AuthProvider();
       await auth.initialize();
 
+      expect(
+        auth.baseUrl,
+        'https://tembakauid-api-production.up.railway.app/api',
+      );
+
       await tester.pumpWidget(TembakauIdApp(authProviderOverride: auth));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Ubah'));
       await tester.pumpAndSettle();
 
+      expect(find.text('Cloud Railway (Online)'), findsOneWidget);
       expect(find.text('HP 1 Wi-Fi (192.168.1.6)'), findsOneWidget);
       expect(find.text('Hotspot HP (192.168.43.1)'), findsOneWidget);
       expect(find.text('HP Kabel USB / Laptop (127.0.0.1)'), findsOneWidget);
@@ -752,6 +758,19 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(auth.baseUrl, 'http://192.168.1.6:8000/api');
+
+      await tester.tap(find.text('Ubah'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cloud Railway (Online)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(
+        auth.baseUrl,
+        'https://tembakauid-api-production.up.railway.app/api',
+      );
       expect(tester.takeException(), isNull);
     });
 

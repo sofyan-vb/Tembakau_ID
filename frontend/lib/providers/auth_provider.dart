@@ -145,8 +145,8 @@ class AuthProvider extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     final savedUrl = _prefs?.getString(_baseUrlKey);
     if (savedUrl != null && savedUrl.trim().isNotEmpty) {
-      _baseUrl = savedUrl.trim();
-      apiClient.updateBaseUrl(_baseUrl);
+      apiClient.updateBaseUrl(savedUrl);
+      _baseUrl = apiClient.currentBaseUrl;
     }
 
     _loadRecentNotas();
@@ -171,8 +171,8 @@ class AuthProvider extends ChangeNotifier {
   Future<void> updateBaseUrl(String newUrl) async {
     final trimmed = newUrl.trim();
     if (trimmed.isEmpty) return;
-    _baseUrl = trimmed;
-    apiClient.updateBaseUrl(_baseUrl);
+    apiClient.updateBaseUrl(trimmed);
+    _baseUrl = apiClient.currentBaseUrl;
     await _prefs?.setString(_baseUrlKey, _baseUrl);
     notifyListeners();
   }

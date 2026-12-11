@@ -438,12 +438,12 @@ class _ServerConfigDialogState extends State<_ServerConfigDialog> {
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   labelText: 'Alamat Server API Laravel',
-                  hintText: AppConfig.lanWifiBaseUrl,
+                  hintText: AppConfig.railwayProductionBaseUrl,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                'Pilih Alamat IP Sesuai Perangkat:',
+                'Pilih Alamat Server API:',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -455,6 +455,10 @@ class _ServerConfigDialogState extends State<_ServerConfigDialog> {
                 spacing: 8,
                 runSpacing: 6,
                 children: [
+                  _presetChip(
+                    'Cloud Railway (Online)',
+                    AppConfig.railwayProductionBaseUrl,
+                  ),
                   _presetChip(
                     'HP 1 Wi-Fi (192.168.1.6)',
                     AppConfig.lanWifiBaseUrl,
@@ -492,6 +496,9 @@ class _ServerConfigDialogState extends State<_ServerConfigDialog> {
                         fontWeight: FontWeight.w700,
                         color: Colors.grey.shade800,
                       ),
+                    ),
+                    _guideBullet(
+                      'Cloud Railway (Online): server produksi aktif tanpa perlu laptop/Wi-Fi lokal.',
                     ),
                     _guideBullet(
                       'HP Fisik 1 Wi-Fi: pilih 192.168.1.6 (jika ganti Wi-Fi, ubah angka IP sesuai IPv4 Wi-Fi di laptop).',
