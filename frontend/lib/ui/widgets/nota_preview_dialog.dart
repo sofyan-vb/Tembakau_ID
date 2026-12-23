@@ -217,11 +217,19 @@ class _NotaPreviewDialogState extends State<NotaPreviewDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       title: const Row(
         children: [
           Icon(Icons.receipt_long, color: AppTheme.primaryGreen),
           SizedBox(width: 8),
-          Text('Nota Transaksi Timbang'),
+          Expanded(
+            child: Text(
+              'Nota Transaksi Timbang',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
         ],
       ),
       content: SizedBox(
@@ -283,6 +291,7 @@ class _NotaPreviewDialogState extends State<NotaPreviewDialog> {
                 children: [
                   Text(
                     nota.namaGudang,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -290,6 +299,7 @@ class _NotaPreviewDialogState extends State<NotaPreviewDialog> {
                   ),
                   Text(
                     nota.noNota,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppTheme.primaryGreen,
@@ -297,6 +307,7 @@ class _NotaPreviewDialogState extends State<NotaPreviewDialog> {
                   ),
                   Text(
                     nota.tanggalCetak,
+                    textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                   ),
                 ],

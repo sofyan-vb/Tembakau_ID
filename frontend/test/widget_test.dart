@@ -24,6 +24,7 @@ import 'package:tembakau_id/ui/widgets/dashboard_hero_layout.dart';
 import 'package:tembakau_id/ui/widgets/kpi_card.dart';
 import 'package:tembakau_id/ui/widgets/live_clock_badge.dart';
 import 'package:tembakau_id/ui/widgets/logout_confirm_dialog.dart';
+import 'package:tembakau_id/ui/widgets/nota_preview_dialog.dart';
 import 'package:tembakau_id/ui/widgets/photo_crop_dialog.dart';
 import 'package:tembakau_id/ui/widgets/profile_detail_popup.dart';
 import 'package:tembakau_id/ui/widgets/seven_day_chart.dart';
@@ -899,6 +900,86 @@ void main() {
         await tester.tap(find.text('OK'));
         await tester.pumpAndSettle();
         expect(find.text('Mas Beni (BND-0824)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'NotaPreviewDialog renders cleanly without overflow on narrow 360px phone',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        SharedPreferences.setMockInitialValues({});
+        final auth = AuthProvider();
+        await auth.initialize();
+
+        auth.apiClient.dio.interceptors.insert(
+          0,
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == '/transaksi/1/nota') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'nama_gudang': 'Gudang Tembakau Bapak Samsul',
+                        'no_nota': 'TBK-20261223-001',
+                        'tanggal_cetak': '23 Des 2026 12:30 WIB',
+                        'petugas': {
+                          'nama': 'Petugas Sortir',
+                          'shift': 'Shift Pagi',
+                        },
+                        'bandol': {
+                          'barcode_id': 'BND-0824',
+                          'nama_bandol': 'Mas Beni',
+                          'asal_daerah': 'Temanggung',
+                        },
+                        'items': [
+                          {
+                            'no': 1,
+                            'kode_tali': 'TL-A01',
+                            'nama_grade': 'Grade A',
+                            'harga_per_kg': 70000,
+                            'berat_kotor_kg': 52.0,
+                            'potongan_kg': 2.0,
+                            'berat_bersih_kg': 50.0,
+                            'subtotal': 3500000,
+                          },
+                        ],
+                        'ringkasan': {
+                          'jumlah_karung': 1,
+                          'total_kotor_kg': 52.0,
+                          'total_potongan_kg': 2.0,
+                          'total_bersih_kg': 50.0,
+                          'total_harga': 3500000,
+                        },
+                      },
+                    },
+                  ),
+                );
+              }
+              return handler.next(options);
+            },
+          ),
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AuthProvider>.value(
+            value: auth,
+            child: const MaterialApp(
+              home: Scaffold(body: NotaPreviewDialog(idTransaksi: 1)),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Nota Transaksi Timbang'), findsOneWidget);
+        expect(find.text('TBK-20261223-001'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
