@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/transaksi_model.dart';
 import '../../providers/auth_provider.dart';
+import 'detail_info_row.dart';
 
 class NotaPreviewDialog extends StatefulWidget {
   final int idTransaksi;
@@ -217,7 +218,9 @@ class _NotaPreviewDialogState extends State<NotaPreviewDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+      actionsOverflowAlignment: OverflowBarAlignment.end,
+      actionsOverflowButtonSpacing: 8,
       title: const Row(
         children: [
           Icon(Icons.receipt_long, color: AppTheme.primaryGreen),
@@ -358,15 +361,15 @@ class _NotaPreviewDialogState extends State<NotaPreviewDialog> {
             const Divider(height: 20),
             _infoLine('Jumlah Karung', '${nota.ringkasan.jumlahKarung} karung'),
             _infoLine(
-              'Total Berat Kotor',
+              'Berat Kotor',
               AppFormatters.kg(nota.ringkasan.totalKotorKg),
             ),
             _infoLine(
-              'Total Potongan (-2 kg/karung)',
+              'Potongan (-2 kg)',
               '-${AppFormatters.kg(nota.ringkasan.totalPotonganKg)}',
             ),
             _infoLine(
-              'Total Berat Bersih',
+              'Berat Bersih',
               AppFormatters.kg(nota.ringkasan.totalBersihKg),
             ),
             const SizedBox(height: 8),
@@ -402,29 +405,6 @@ class _NotaPreviewDialogState extends State<NotaPreviewDialog> {
   }
 
   Widget _infoLine(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Flexible(
-            flex: 4,
-            child: Text(
-              label,
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 6,
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
+    return DetailInfoRow(label: label, value: value, labelWidth: 108);
   }
 }

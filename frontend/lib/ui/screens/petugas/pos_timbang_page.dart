@@ -12,6 +12,7 @@ import '../../../models/transaksi_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/barcode_camera_scanner_page.dart';
+import '../../widgets/detail_info_row.dart';
 import '../../widgets/live_clock_badge.dart';
 import '../../widgets/nota_preview_dialog.dart';
 import '../../widgets/spk_ba_dialog.dart';
@@ -343,9 +344,10 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
       if (matchedGrade.isNotEmpty) {
         final grade = matchedGrade.first;
         row.kodeTali = grade.kodeTali;
-        row.hargaCtrl.text = grade.hargaPerKg.toString();
+        row.namaGrade = grade.namaGrade;
+        row.hargaPerKg = grade.hargaPerKg;
       } else {
-        row.hargaCtrl.text = result.recommendedPricePerKg.toString();
+        row.hargaPerKg = result.recommendedPricePerKg;
       }
       row.penilaianMutu = result.penilaianMutu;
     });
@@ -368,7 +370,7 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
     for (var i = 0; i < _rows.length; i++) {
       final row = _rows[i];
       final berat = double.tryParse(row.beratCtrl.text.replaceAll(',', '.'));
-      final harga = int.tryParse(row.hargaCtrl.text);
+      final harga = row.hargaPerKg;
 
       if (berat == null || berat <= AppConfig.beratKotorMinimumKg) {
         _showSnack(
@@ -377,7 +379,7 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
         );
         return;
       }
-      if (harga == null || harga <= 0) {
+      if (harga <= 0) {
         _showSnack(
           'Karung #${i + 1}: Harga per kg harus lebih besar dari 0.',
           type: ToastType.warning,
@@ -803,7 +805,7 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
 
     for (final row in _rows) {
       final berat = double.tryParse(row.beratCtrl.text.replaceAll(',', '.')) ?? 0;
-      final harga = int.tryParse(row.hargaCtrl.text) ?? 0;
+      final harga = row.hargaPerKg;
       if (berat > AppConfig.beratKotorMinimumKg) {
         final bersih = berat - AppConfig.potonganPerKarungKg;
         previewKotor += berat;
@@ -832,13 +834,15 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Tabel Sortir & Timbang Karung',
+                          _hasLockedSticker
+                              ? 'Timbang Stiker Barcode Karung'
+                              : 'Tabel Sortir & Timbang Karung',
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         Text(
                           _hasLockedSticker
-                              ? 'Data bandol, grade & harga permanen dari stiker. Petugas hanya input berat (-2 kg tara).'
+                              ? 'Detail barcode tampil otomatis (permanen). Isi berat kotor, subtotal langsung terhitung.'
                               : 'Potongan -2 kg/karung dikunci di server. Berat kotor wajib > 2 kg.',
                           style: const TextStyle(
                             fontSize: 12,
@@ -874,12 +878,50 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
                   final berat =
                       double.tryParse(row.beratCtrl.text.replaceAll(',', '.')) ??
                       0;
-                  final harga = int.tryParse(row.hargaCtrl.text) ?? 0;
+                  final harga = row.hargaPerKg;
                   final valid = berat > AppConfig.beratKotorMinimumKg;
                   final bersih = valid
                       ? (berat - AppConfig.potonganPerKarungKg)
                       : 0.0;
                   final subtotal = (bersih * harga).round();
+                  final beratText = row.beratCtrl.text.trim();
+                  final isBeratEmpty = beratText.isEmpty;
+
+                  final matchedGradeList = _grades.where(
+                    (g) => g.kodeTali == row.kodeTali,
+                  );
+                  final gradeDisplay = (row.namaGrade != null &&
+                          row.namaGrade!.isNotEmpty)
+                      ? '${row.kodeTali} • ${row.namaGrade}'
+                      : (matchedGradeList.isNotEmpty
+                            ? '${matchedGradeList.first.kodeTali} • ${matchedGradeList.first.namaGrade}'
+                            : row.kodeTali);
+
+                  final beratField = TextField(
+                    controller: row.beratCtrl,
+                    focusNode: row.beratFocus,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (_) => setState(() {
+                      _userEditedRows = true;
+                    }),
+                    decoration: InputDecoration(
+                      labelText: 'Berat Kotor (kg)',
+                      hintText: 'Input berat timbang',
+                      helperText: isBeratEmpty && isLockedFromLabel
+                          ? 'Scan OK — masukkan berat (> 2 kg)'
+                          : null,
+                      errorText: (isBeratEmpty || valid) ? null : 'Harus > 2 kg',
+                    ),
+                  );
+
+                  final bandolDisplay = row.bandolLabel ??
+                      (_selectedBandol != null
+                          ? '${_selectedBandol!.namaBandol} (${_selectedBandol!.barcodeId})'
+                          : '-');
+                  final daerahDisplay =
+                      row.asalDaerah ?? _selectedBandol?.asalDaerah;
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 12),
@@ -926,17 +968,21 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           const Icon(
-                                            Icons.lock_outline,
-                                            size: 12,
+                                            Icons.qr_code_2_rounded,
+                                            size: 13,
                                             color: AppTheme.primaryGreenDark,
                                           ),
                                           const SizedBox(width: 4),
-                                          Text(
-                                            'Stiker: ${row.kodeLabel}',
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppTheme.primaryGreenDark,
+                                          Flexible(
+                                            child: Text(
+                                              'Stiker: ${row.kodeLabel}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppTheme.primaryGreenDark,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -976,40 +1022,79 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final narrow = constraints.maxWidth < 520;
-                            final matchedGradeList = _grades.where(
-                              (g) => g.kodeTali == row.kodeTali,
-                            );
-                            final gradeDisplay = (row.namaGrade != null &&
-                                    row.namaGrade!.isNotEmpty)
-                                ? '${row.kodeTali} • ${row.namaGrade}'
-                                : (matchedGradeList.isNotEmpty
-                                      ? '${matchedGradeList.first.kodeTali} • ${matchedGradeList.first.namaGrade}'
-                                      : row.kodeTali);
-
-                            final Widget gradeField = isLockedFromLabel
-                                ? InputDecorator(
-                                    decoration: const InputDecoration(
-                                      labelText: 'Kode Tali / Grade (Permanen)',
-                                      enabled: false,
-                                      suffixIcon: Icon(
-                                        Icons.lock_outline,
-                                        size: 16,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      gradeDisplay,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: Colors.grey.shade800,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  )
-                                : DropdownButtonFormField<String>(
+                        if (isLockedFromLabel) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppTheme.borderSoft),
+                            ),
+                            child: Column(
+                              children: [
+                                _stickerInfoRow('Mitra Bandol', bandolDisplay),
+                                if (daerahDisplay != null &&
+                                    daerahDisplay.isNotEmpty)
+                                  _stickerInfoRow(
+                                    'Asal Daerah',
+                                    daerahDisplay,
+                                  ),
+                                _stickerInfoRow('Grade / Tali', gradeDisplay),
+                                _stickerInfoRow(
+                                  'Harga / kg',
+                                  '${AppFormatters.rupiah(harga)} / kg',
+                                ),
+                                if (row.penilaianMutu != null)
+                                  _stickerInfoRow(
+                                    'Skor Mutu',
+                                    '${row.penilaianMutu!.c1Warna}/${row.penilaianMutu!.c2Kekeringan}/${row.penilaianMutu!.c3Aroma}/${row.penilaianMutu!.c4Kerapian}',
+                                  ),
+                                if (row.catatan != null &&
+                                    row.catatan!.isNotEmpty)
+                                  _stickerInfoRow('Catatan', row.catatan!),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          beratField,
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppTheme.borderSoft),
+                            ),
+                            child: Column(
+                              children: [
+                                _stickerInfoRow(
+                                  'Potongan Tara',
+                                  '-${AppFormatters.kg(AppConfig.potonganPerKarungKg)}',
+                                ),
+                                _stickerInfoRow(
+                                  'Berat Bersih',
+                                  AppFormatters.kg(bersih),
+                                  highlight: valid,
+                                ),
+                                _stickerInfoRow(
+                                  'Subtotal',
+                                  AppFormatters.rupiah(subtotal),
+                                  highlight: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else ...[
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final narrow = constraints.maxWidth < 520;
+                              final gradeField =
+                                  DropdownButtonFormField<String>(
                                     isExpanded: true,
                                     initialValue: _grades.any(
                                           (g) => g.kodeTali == row.kodeTali,
@@ -1037,134 +1122,91 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
                                       );
                                       setState(() {
                                         row.kodeTali = selected.kodeTali;
-                                        row.hargaCtrl.text =
-                                            selected.hargaPerKg.toString();
+                                        row.namaGrade = selected.namaGrade;
+                                        row.hargaPerKg = selected.hargaPerKg;
                                       });
                                     },
                                   );
 
-                            final hargaField = TextField(
-                              controller: row.hargaCtrl,
-                              readOnly: isLockedFromLabel,
-                              enabled: !isLockedFromLabel,
-                              keyboardType: TextInputType.number,
-                              onChanged: isLockedFromLabel
-                                  ? null
-                                  : (_) => setState(() {
-                                      _userEditedRows = true;
-                                    }),
-                              decoration: InputDecoration(
-                                labelText: isLockedFromLabel
-                                    ? 'Harga / kg (Permanen)'
-                                    : 'Harga / kg (Rp)',
-                                suffixIcon: isLockedFromLabel
-                                    ? const Icon(Icons.lock_outline, size: 16)
-                                    : null,
-                              ),
-                            );
+                              if (narrow) {
+                                return Column(
+                                  children: [
+                                    gradeField,
+                                    const SizedBox(height: 10),
+                                    beratField,
+                                  ],
+                                );
+                              }
 
-                            final beratText = row.beratCtrl.text.trim();
-                            final isBeratEmpty = beratText.isEmpty;
-                            final beratField = TextField(
-                              controller: row.beratCtrl,
-                              focusNode: row.beratFocus,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              onChanged: (_) => setState(() {
-                                _userEditedRows = true;
-                              }),
-                              decoration: InputDecoration(
-                                labelText: 'Berat Kotor (kg)',
-                                hintText: 'Input berat timbang',
-                                helperText: isBeratEmpty && row.idLabelKarung != null
-                                    ? 'Scan OK — masukkan berat (> 2 kg)'
-                                    : null,
-                                errorText: (isBeratEmpty || valid)
-                                    ? null
-                                    : 'Harus > 2 kg',
-                              ),
-                            );
-
-                            if (narrow) {
-                              return Column(
+                              return Row(
                                 children: [
-                                  gradeField,
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    children: [
-                                      Expanded(child: hargaField),
-                                      const SizedBox(width: 10),
-                                      Expanded(child: beratField),
-                                    ],
-                                  ),
+                                  Expanded(flex: 3, child: gradeField),
+                                  const SizedBox(width: 10),
+                                  Expanded(flex: 2, child: beratField),
                                 ],
                               );
-                            }
-
-                            return Row(
-                              children: [
-                                Expanded(flex: 3, child: gradeField),
-                                const SizedBox(width: 10),
-                                Expanded(flex: 2, child: hargaField),
-                                const SizedBox(width: 10),
-                                Expanded(flex: 2, child: beratField),
-                              ],
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 14,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              'Potongan: -${AppFormatters.kg(AppConfig.potonganPerKarungKg)}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                            Text(
-                              'Bersih: ${AppFormatters.kg(bersih)}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              'Subtotal: ${AppFormatters.rupiah(subtotal)}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryGreen,
-                              ),
-                            ),
-                            if (row.penilaianMutu?.ringkasanHasil != null)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 14,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'Harga: ${AppFormatters.rupiah(harga)}/kg',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.grey.shade800,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.accentAmber.withValues(
-                                    alpha: 0.14,
+                              ),
+                              Text(
+                                'Potongan: -${AppFormatters.kg(AppConfig.potonganPerKarungKg)}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                              Text(
+                                'Bersih: ${AppFormatters.kg(bersih)}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                'Subtotal: ${AppFormatters.rupiah(subtotal)}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryGreen,
+                                ),
+                              ),
+                              if (row.penilaianMutu?.ringkasanHasil != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
                                   ),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Text(
-                                  row.penilaianMutu!.ringkasanHasil!,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppTheme.primaryGreenDark,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.accentAmber.withValues(
+                                      alpha: 0.14,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Text(
+                                    row.penilaianMutu!.ringkasanHasil!,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.primaryGreenDark,
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   );
@@ -1241,6 +1283,15 @@ class _PosTimbangPageState extends State<PosTimbangPage> {
       ],
     );
   }
+
+  Widget _stickerInfoRow(String title, String value, {bool highlight = false}) {
+    return DetailInfoRow(
+      label: title,
+      value: value,
+      highlight: highlight,
+      labelWidth: 102,
+    );
+  }
 }
 
 class _KarungRowControllers {
@@ -1248,7 +1299,10 @@ class _KarungRowControllers {
   String? kodeLabel;
   String kodeTali;
   String? namaGrade;
-  final TextEditingController hargaCtrl;
+  String? bandolLabel;
+  String? asalDaerah;
+  String? catatan;
+  int hargaPerKg;
   final TextEditingController beratCtrl;
   final FocusNode beratFocus = FocusNode();
   PenilaianMutuInput? penilaianMutu;
@@ -1258,11 +1312,13 @@ class _KarungRowControllers {
     this.kodeLabel,
     required this.kodeTali,
     this.namaGrade,
-    required int hargaPerKg,
+    this.bandolLabel,
+    this.asalDaerah,
+    this.catatan,
+    required this.hargaPerKg,
     double? beratKotorKg,
     this.penilaianMutu,
-  }) : hargaCtrl = TextEditingController(text: hargaPerKg.toString()),
-       beratCtrl = TextEditingController(
+  }) : beratCtrl = TextEditingController(
          text: beratKotorKg != null ? beratKotorKg.toString() : '',
        );
 
@@ -1272,6 +1328,9 @@ class _KarungRowControllers {
       kodeLabel: label.kodeLabel,
       kodeTali: label.kodeTali,
       namaGrade: label.namaGrade,
+      bandolLabel: '${label.bandol.namaBandol} (${label.bandol.barcodeId})',
+      asalDaerah: label.bandol.asalDaerah,
+      catatan: label.catatan,
       hargaPerKg: label.hargaPerKg,
       beratKotorKg: label.beratKotorKg,
       penilaianMutu: label.penilaianMutu,
@@ -1279,7 +1338,6 @@ class _KarungRowControllers {
   }
 
   void dispose() {
-    hargaCtrl.dispose();
     beratCtrl.dispose();
     beratFocus.dispose();
   }

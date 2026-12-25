@@ -1186,9 +1186,42 @@ void main() {
         await tester.tap(find.text('OK'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(LabelBarcodeDialog), findsOneWidget);
-        expect(find.text('Stiker Barcode Karung'), findsOneWidget);
-        expect(find.text('SIAP TEMPEL & TIMBANG'), findsOneWidget);
+        final dialogFinder = find.byType(LabelBarcodeDialog);
+        expect(dialogFinder, findsOneWidget);
+        expect(
+          find.descendant(
+            of: dialogFinder,
+            matching: find.text('Stiker Barcode Karung'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: dialogFinder,
+            matching: find.text('SIAP TEMPEL & TIMBANG'),
+          ),
+          findsOneWidget,
+        );
+        final dialogMitraFinder = find.descendant(
+          of: dialogFinder,
+          matching: find.text('Mas Beni (BND-0824)'),
+        );
+        final dialogGradeFinder = find.descendant(
+          of: dialogFinder,
+          matching: find.text('TL-A01 • Grade A'),
+        );
+        final dialogHargaFinder = find.descendant(
+          of: dialogFinder,
+          matching: find.text('Rp 70.000 / kg'),
+        );
+        expect(dialogMitraFinder, findsOneWidget);
+        expect(dialogGradeFinder, findsOneWidget);
+        expect(dialogHargaFinder, findsOneWidget);
+        final dialogMitraX = tester.getTopLeft(dialogMitraFinder).dx;
+        final dialogGradeX = tester.getTopLeft(dialogGradeFinder).dx;
+        final dialogHargaX = tester.getTopLeft(dialogHargaFinder).dx;
+        expect(dialogGradeX, closeTo(dialogMitraX, 0.01));
+        expect(dialogHargaX, closeTo(dialogMitraX, 0.01));
         expect(tester.takeException(), isNull);
       },
     );
@@ -1352,13 +1385,23 @@ void main() {
           ),
         );
 
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
         await tester.pumpWidget(
           ChangeNotifierProvider<AuthProvider>.value(
             value: auth,
             child: MaterialApp(
-              home: Scaffold(
-                body: PosTimbangPage(
-                  cameraScannerOverride: (_) async => 'KRN-20261223-001',
+              home: MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(1.15)),
+                child: Scaffold(
+                  body: PosTimbangPage(
+                    cameraScannerOverride: (_) async => 'KRN-20261223-001',
+                  ),
                 ),
               ),
             ),
@@ -1374,36 +1417,57 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        expect(find.text('Mas Beni (BND-0824)'), findsOneWidget);
+        expect(find.text('Timbang Stiker Barcode Karung'), findsOneWidget);
+        expect(find.text('Mas Beni (BND-0824)'), findsNWidgets(2));
+        expect(find.text('Temanggung'), findsOneWidget);
         expect(find.text('Stiker: KRN-20261223-001'), findsOneWidget);
         expect(find.text('TL-A01 • Grade A'), findsOneWidget);
-        expect(find.text('72000'), findsOneWidget);
+        expect(find.text('Rp 72.000 / kg'), findsOneWidget);
+        expect(find.text('5/4/4/5'), findsOneWidget);
+        // Pastikan kolom nilai detail barcode & ringkasan lurus satu sama lain secara vertikal
+        final mitraRowX =
+            tester.getTopLeft(find.text('Mas Beni (BND-0824)').last).dx;
+        final daerahX = tester.getTopLeft(find.text('Temanggung')).dx;
+        final gradeX = tester.getTopLeft(find.text('TL-A01 • Grade A')).dx;
+        final hargaX = tester.getTopLeft(find.text('Rp 72.000 / kg')).dx;
+        final mutuX = tester.getTopLeft(find.text('5/4/4/5')).dx;
+        expect(daerahX, closeTo(mitraRowX, 0.01));
+        expect(gradeX, closeTo(mitraRowX, 0.01));
+        expect(hargaX, closeTo(mitraRowX, 0.01));
+        expect(mutuX, closeTo(mitraRowX, 0.01));
         expect(find.text('Scan Stiker'), findsOneWidget);
         expect(find.text('Tambah Karung'), findsNothing);
         expect(find.text('Ganti Bandol'), findsNothing);
         expect(find.text('Uji BA/SPK'), findsNothing);
         expect(find.text('Ubah BA/SPK'), findsNothing);
-        expect(
-          tester
-              .widget<TextField>(
-                find.widgetWithText(TextField, 'Harga / kg (Permanen)'),
-              )
-              .enabled,
-          isFalse,
-        );
+        // Tidak ada form TextField harga di Pos Timbang
+        expect(find.byType(TextField), findsOneWidget);
         expect(
           find.text('Scan OK — masukkan berat (> 2 kg)'),
           findsOneWidget,
         );
+        expect(find.text('Rp 0'), findsOneWidget);
 
-        // Petugas menimbang karung lalu hanya bisa mengisi berat (58.5 kg) setelah scan
+        // Petugas menimbang karung lalu hanya mengisi berat kotor (58.5 kg) dan subtotal berubah otomatis
         final beratField = find.widgetWithText(TextField, 'Berat Kotor (kg)');
         expect(tester.widget<TextField>(beratField).readOnly, isFalse);
         expect(tester.widget<TextField>(beratField).enabled, isNot(false));
         await tester.enterText(beratField, '58.5');
         await tester.pumpAndSettle();
 
+        expect(find.text('56,5 kg'), findsOneWidget);
+        expect(find.text('Rp 4.068.000'), findsOneWidget);
+        final bersihX = tester.getTopLeft(find.text('56,5 kg')).dx;
+        final subtotalX = tester.getTopLeft(find.text('Rp 4.068.000')).dx;
+        expect(bersihX, closeTo(subtotalX, 0.01));
+
         final submitBtn = find.text('Simpan & Cetak Nota');
+        await tester.scrollUntilVisible(
+          submitBtn,
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
         await tester.ensureVisible(submitBtn);
         await tester.tap(submitBtn);
         await tester.pumpAndSettle();

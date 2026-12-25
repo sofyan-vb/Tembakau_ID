@@ -9,6 +9,7 @@ import '../../../models/master_grade_model.dart';
 import '../../../models/mitra_bandol_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/detail_info_row.dart';
 import '../../widgets/label_barcode_dialog.dart';
 import '../../widgets/status_banner.dart';
 import '../../widgets/tambah_bandol_dialog.dart';
@@ -629,50 +630,69 @@ class _AdminBarcodePageState extends State<AdminBarcodePage> {
                                     ),
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: (item.isTersedia
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: (item.isTersedia
+                                              ? AppTheme.gradeAColor
+                                              : AppTheme.accentAmber)
+                                          .withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      item.isTersedia
+                                          ? 'SIAP TIMBANG'
+                                          : 'TERPAKAI${item.noNota != null ? " • ${item.noNota}" : ""}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: item.isTersedia
                                             ? AppTheme.gradeAColor
-                                            : AppTheme.accentAmber)
-                                        .withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    item.isTersedia
-                                        ? 'SIAP TIMBANG'
-                                        : 'TERPAKAI${item.noNota != null ? " • ${item.noNota}" : ""}',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: item.isTersedia
-                                          ? AppTheme.gradeAColor
-                                          : Colors.orange.shade900,
+                                            : Colors.orange.shade900,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '${item.bandol.namaBandol} (${item.bandol.barcodeId}) • ${item.kodeTali} (${item.namaGrade})',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            const SizedBox(height: 8),
+                            DetailInfoRow(
+                              label: 'Mitra Bandol',
+                              value:
+                                  '${item.bandol.namaBandol} (${item.bandol.barcodeId})',
+                              labelWidth: 96,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.hasBerat
-                                  ? 'Kotor ${AppFormatters.kg(item.beratKotorKg!)} -> Bersih ${AppFormatters.kg(item.beratBersihKg ?? 0)} • ${AppFormatters.rupiah(item.subtotal ?? 0)}'
-                                  : 'Harga acuan ${AppFormatters.rupiah(item.hargaPerKg)}/kg • Belum ditimbang',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade700,
+                            if (item.bandol.asalDaerah != null &&
+                                item.bandol.asalDaerah!.isNotEmpty)
+                              DetailInfoRow(
+                                label: 'Asal Daerah',
+                                value: item.bandol.asalDaerah!,
+                                labelWidth: 96,
                               ),
+                            DetailInfoRow(
+                              label: 'Grade / Tali',
+                              value: '${item.kodeTali} • ${item.namaGrade}',
+                              labelWidth: 96,
+                            ),
+                            DetailInfoRow(
+                              label: 'Harga / kg',
+                              value: '${AppFormatters.rupiah(item.hargaPerKg)} / kg',
+                              labelWidth: 96,
+                            ),
+                            DetailInfoRow(
+                              label: item.hasBerat ? 'Hasil Timbang' : 'Status Berat',
+                              value: item.hasBerat
+                                  ? '${AppFormatters.kg(item.beratKotorKg!)} kotor -> ${AppFormatters.kg(item.beratBersihKg ?? 0)} bersih (${AppFormatters.rupiah(item.subtotal ?? 0)})'
+                                  : 'Belum ditimbang (siap scan)',
+                              highlight: item.hasBerat,
+                              labelWidth: 96,
                             ),
                             const SizedBox(height: 8),
                             Wrap(
