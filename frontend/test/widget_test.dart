@@ -10,24 +10,29 @@ import 'package:tembakau_id/app.dart';
 import 'package:tembakau_id/core/utils/formatters.dart';
 import 'package:tembakau_id/models/admin_model.dart';
 import 'package:tembakau_id/models/beranda_model.dart';
+import 'package:tembakau_id/models/label_karung_model.dart';
 import 'package:tembakau_id/models/profil_saas_model.dart';
 import 'package:tembakau_id/models/rekap_model.dart';
 import 'package:tembakau_id/models/spk_model.dart';
 import 'package:tembakau_id/models/transaksi_model.dart';
 import 'package:tembakau_id/models/user_model.dart';
 import 'package:tembakau_id/providers/auth_provider.dart';
+import 'package:tembakau_id/ui/screens/admin/admin_barcode_page.dart';
+import 'package:tembakau_id/ui/screens/petugas/petugas_shell.dart';
 import 'package:tembakau_id/ui/screens/petugas/pos_timbang_page.dart';
 import 'package:tembakau_id/ui/widgets/account_profile_page.dart';
 import 'package:tembakau_id/ui/widgets/app_bar_profile_action.dart';
 import 'package:tembakau_id/ui/widgets/app_toast.dart';
 import 'package:tembakau_id/ui/widgets/dashboard_hero_layout.dart';
 import 'package:tembakau_id/ui/widgets/kpi_card.dart';
+import 'package:tembakau_id/ui/widgets/label_barcode_dialog.dart';
 import 'package:tembakau_id/ui/widgets/live_clock_badge.dart';
 import 'package:tembakau_id/ui/widgets/logout_confirm_dialog.dart';
 import 'package:tembakau_id/ui/widgets/nota_preview_dialog.dart';
 import 'package:tembakau_id/ui/widgets/photo_crop_dialog.dart';
 import 'package:tembakau_id/ui/widgets/profile_detail_popup.dart';
 import 'package:tembakau_id/ui/widgets/seven_day_chart.dart';
+import 'package:tembakau_id/ui/widgets/spk_ba_dialog.dart';
 import 'package:tembakau_id/ui/widgets/user_avatar_widget.dart';
 
 void main() {
@@ -170,6 +175,8 @@ void main() {
       expect(invalidItem.estimasiBersihKg, 0.0);
 
       final validItem = KarungDraftItem(
+        idLabelKarung: 11,
+        kodeLabel: 'KRN-20261223-001',
         kodeTali: 'TL-A01',
         hargaPerKg: 70000,
         beratKotorKg: 52.0,
@@ -183,7 +190,71 @@ void main() {
       expect(validItem.isValidBerat, isTrue);
       expect(validItem.estimasiBersihKg, 50.0);
       expect(validItem.estimasiSubtotal, 3500000);
+      expect(validItem.toRequestJson()['id_label_karung'], 11);
       expect(validItem.toRequestJson()['penilaian_mutu']['c1_warna'], 5);
+    });
+
+    test('LabelKarungItem parses JSON including bandol, weights, status, and mutu', () {
+      final label = LabelKarungItem.fromJson({
+        'id': 11,
+        'kode_label': 'KRN-20261223-001',
+        'nama_gudang': 'Gudang Tembakau Bapak Samsul',
+        'id_bandol': 1,
+        'id_grade': 1,
+        'kode_tali': 'TL-A01',
+        'nama_grade': 'Grade A',
+        'harga_per_kg': 72000,
+        'berat_kotor_kg': 62.5,
+        'potongan_kg': 2,
+        'berat_bersih_kg': 60.5,
+        'subtotal': 4356000,
+        'status': 'TERSEDIA',
+        'penilaian_mutu': {
+          'c1_warna': 5,
+          'c2_kekeringan': 4,
+          'c3_aroma': 4,
+          'c4_kerapian': 5,
+        },
+        'bandol': {
+          'id': 1,
+          'barcode_id': 'BND-0824',
+          'nama_bandol': 'Mas Beni',
+          'asal_daerah': 'Temanggung',
+        },
+      });
+
+      expect(label.kodeLabel, 'KRN-20261223-001');
+      expect(label.isTersedia, isTrue);
+      expect(label.isTerpakai, isFalse);
+      expect(label.hasBerat, isTrue);
+      expect(label.beratKotorKg, 62.5);
+      expect(label.beratBersihKg, 60.5);
+      expect(label.subtotal, 4356000);
+      expect(label.penilaianMutu?.c1Warna, 5);
+      expect(label.bandol.barcodeId, 'BND-0824');
+
+      final preWeigh = LabelKarungItem.fromJson({
+        'id': 12,
+        'kode_label': 'KRN-20261225-002',
+        'id_bandol': 1,
+        'kode_tali': 'TL-A01',
+        'nama_grade': 'Grade A',
+        'harga_per_kg': 70000,
+        'berat_kotor_kg': null,
+        'potongan_kg': 2,
+        'berat_bersih_kg': null,
+        'subtotal': null,
+        'status': 'TERSEDIA',
+        'bandol': {
+          'id': 1,
+          'barcode_id': 'BND-0824',
+          'nama_bandol': 'Mas Beni',
+        },
+      });
+      expect(preWeigh.hasBerat, isFalse);
+      expect(preWeigh.beratKotorKg, isNull);
+      expect(preWeigh.beratBersihKg, isNull);
+      expect(preWeigh.subtotal, isNull);
     });
   });
 
@@ -980,6 +1051,568 @@ void main() {
 
         expect(find.text('Nota Transaksi Timbang'), findsOneWidget);
         expect(find.text('TBK-20261223-001'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'AdminBarcodePage creates barcode label and opens LabelBarcodeDialog without overflow on 360px phone',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        SharedPreferences.setMockInitialValues({});
+        final auth = AuthProvider();
+        await auth.initialize();
+
+        Map<String, dynamic>? postedBody;
+        auth.apiClient.dio.interceptors.insert(
+          0,
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == '/bandol') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': [
+                        {
+                          'id': 1,
+                          'barcode_id': 'BND-0824',
+                          'nama_bandol': 'Mas Beni',
+                          'asal_daerah': 'Temanggung',
+                        },
+                      ],
+                    },
+                  ),
+                );
+              }
+              if (options.path == '/master-grade') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': [
+                        {
+                          'id': 1,
+                          'kode_tali': 'TL-A01',
+                          'nama_grade': 'Grade A',
+                          'harga_per_kg': 70000,
+                        },
+                      ],
+                    },
+                  ),
+                );
+              }
+              if (options.path == '/admin/labels' &&
+                  options.method.toUpperCase() == 'GET') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {'status': 'success', 'data': []},
+                  ),
+                );
+              }
+              if (options.path == '/admin/labels' &&
+                  options.method.toUpperCase() == 'POST') {
+                postedBody = Map<String, dynamic>.from(options.data as Map);
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 201,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'id': 11,
+                        'kode_label': 'KRN-20261223-001',
+                        'nama_gudang': 'Gudang Tembakau Bapak Samsul',
+                        'id_bandol': 1,
+                        'id_grade': 1,
+                        'kode_tali': 'TL-A01',
+                        'nama_grade': 'Grade A',
+                        'harga_per_kg': 70000,
+                        'berat_kotor_kg': null,
+                        'potongan_kg': 2.0,
+                        'berat_bersih_kg': null,
+                        'subtotal': null,
+                        'status': 'TERSEDIA',
+                        'bandol': {
+                          'id': 1,
+                          'barcode_id': 'BND-0824',
+                          'nama_bandol': 'Mas Beni',
+                          'asal_daerah': 'Temanggung',
+                        },
+                      },
+                    },
+                  ),
+                );
+              }
+              return handler.next(options);
+            },
+          ),
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AuthProvider>.value(
+            value: auth,
+            child: const MaterialApp(
+              home: Scaffold(body: AdminBarcodePage()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Buat Barcode Karung Tembakau'), findsOneWidget);
+        expect(find.text('Berat Kotor (kg) *'), findsNothing);
+        final createBtn = find.text('Buat & Cetak Barcode');
+        await tester.drag(find.byType(ListView), const Offset(0, -320));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(createBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(createBtn);
+        await tester.pumpAndSettle();
+
+        expect(postedBody?['id_bandol'], 1);
+        expect(postedBody?['kode_tali'], 'TL-A01');
+        expect(postedBody?.containsKey('berat_kotor_kg'), isFalse);
+        expect(find.text('Barcode Berhasil Dibuat'), findsOneWidget);
+
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(LabelBarcodeDialog), findsOneWidget);
+        expect(find.text('Stiker Barcode Karung'), findsOneWidget);
+        expect(find.text('SIAP TEMPEL & TIMBANG'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'PosTimbangPage scans KRN label to auto-fill karung row and submits id_label_karung',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final auth = AuthProvider();
+        await auth.initialize();
+
+        Map<String, dynamic>? submittedTx;
+        auth.apiClient.dio.interceptors.insert(
+          0,
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == '/bandol') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': [
+                        {
+                          'id': 1,
+                          'barcode_id': 'BND-0824',
+                          'nama_bandol': 'Mas Beni',
+                          'asal_daerah': 'Temanggung',
+                        },
+                      ],
+                    },
+                  ),
+                );
+              }
+              if (options.path == '/master-grade') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': [
+                        {
+                          'id': 1,
+                          'kode_tali': 'TL-A01',
+                          'nama_grade': 'Grade A',
+                          'harga_per_kg': 70000,
+                        },
+                      ],
+                    },
+                  ),
+                );
+              }
+              if (options.path == '/label-karung/scan/KRN-20261223-001') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'id': 11,
+                        'kode_label': 'KRN-20261223-001',
+                        'nama_gudang': 'Gudang Tembakau Bapak Samsul',
+                        'id_bandol': 1,
+                        'id_grade': 1,
+                        'kode_tali': 'TL-A01',
+                        'nama_grade': 'Grade A',
+                        'harga_per_kg': 72000,
+                        'berat_kotor_kg': null,
+                        'potongan_kg': 2.0,
+                        'berat_bersih_kg': null,
+                        'subtotal': null,
+                        'status': 'TERSEDIA',
+                        'penilaian_mutu': {
+                          'c1_warna': 5,
+                          'c2_kekeringan': 4,
+                          'c3_aroma': 4,
+                          'c4_kerapian': 5,
+                        },
+                        'bandol': {
+                          'id': 1,
+                          'barcode_id': 'BND-0824',
+                          'nama_bandol': 'Mas Beni',
+                          'asal_daerah': 'Temanggung',
+                        },
+                      },
+                    },
+                  ),
+                );
+              }
+              if (options.path == '/transaksi' &&
+                  options.method.toUpperCase() == 'POST') {
+                submittedTx = Map<String, dynamic>.from(options.data as Map);
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 201,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'id_transaksi': 99,
+                        'no_nota': 'TBK-20261223-099',
+                        'nama_bandol': 'Mas Beni',
+                        'total_kotor_kg': 58.5,
+                        'total_potongan_kg': 2.0,
+                        'total_bersih_kg': 56.5,
+                        'total_harga': 4068000,
+                      },
+                    },
+                  ),
+                );
+              }
+              if (options.path == '/transaksi/99/nota') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'nama_gudang': 'Gudang Tembakau Bapak Samsul',
+                        'no_nota': 'TBK-20261223-099',
+                        'tanggal_cetak': '23 Des 2026 14:30 WIB',
+                        'petugas': {
+                          'nama': 'Petugas Sortir',
+                          'shift': 'Shift Pagi',
+                        },
+                        'bandol': {
+                          'barcode_id': 'BND-0824',
+                          'nama_bandol': 'Mas Beni',
+                          'asal_daerah': 'Temanggung',
+                        },
+                        'items': [
+                          {
+                            'no': 1,
+                            'kode_tali': 'TL-A01',
+                            'nama_grade': 'Grade A',
+                            'harga_per_kg': 72000,
+                            'berat_kotor_kg': 58.5,
+                            'potongan_kg': 2.0,
+                            'berat_bersih_kg': 56.5,
+                            'subtotal': 4068000,
+                          },
+                        ],
+                        'ringkasan': {
+                          'jumlah_karung': 1,
+                          'total_kotor_kg': 58.5,
+                          'total_potongan_kg': 2.0,
+                          'total_bersih_kg': 56.5,
+                          'total_harga': 4068000,
+                        },
+                      },
+                    },
+                  ),
+                );
+              }
+              return handler.next(options);
+            },
+          ),
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AuthProvider>.value(
+            value: auth,
+            child: MaterialApp(
+              home: Scaffold(
+                body: PosTimbangPage(
+                  cameraScannerOverride: (_) async => 'KRN-20261223-001',
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.camera_alt_rounded));
+        await tester.pumpAndSettle();
+
+        if (find.text('OK').evaluate().isNotEmpty) {
+          await tester.tap(find.text('OK'));
+          await tester.pumpAndSettle();
+        }
+
+        expect(find.text('Mas Beni (BND-0824)'), findsOneWidget);
+        expect(find.text('Stiker: KRN-20261223-001'), findsOneWidget);
+        expect(find.text('TL-A01 • Grade A'), findsOneWidget);
+        expect(find.text('72000'), findsOneWidget);
+        expect(find.text('Scan Stiker'), findsOneWidget);
+        expect(find.text('Tambah Karung'), findsNothing);
+        expect(find.text('Ganti Bandol'), findsNothing);
+        expect(find.text('Uji BA/SPK'), findsNothing);
+        expect(find.text('Ubah BA/SPK'), findsNothing);
+        expect(
+          tester
+              .widget<TextField>(
+                find.widgetWithText(TextField, 'Harga / kg (Permanen)'),
+              )
+              .enabled,
+          isFalse,
+        );
+        expect(
+          find.text('Scan OK — masukkan berat (> 2 kg)'),
+          findsOneWidget,
+        );
+
+        // Petugas menimbang karung lalu hanya bisa mengisi berat (58.5 kg) setelah scan
+        final beratField = find.widgetWithText(TextField, 'Berat Kotor (kg)');
+        expect(tester.widget<TextField>(beratField).readOnly, isFalse);
+        expect(tester.widget<TextField>(beratField).enabled, isNot(false));
+        await tester.enterText(beratField, '58.5');
+        await tester.pumpAndSettle();
+
+        final submitBtn = find.text('Simpan & Cetak Nota');
+        await tester.ensureVisible(submitBtn);
+        await tester.tap(submitBtn);
+        await tester.pumpAndSettle();
+
+        if (find.text('OK').evaluate().isNotEmpty) {
+          await tester.tap(find.text('OK'));
+          await tester.pumpAndSettle();
+        }
+
+        expect(submittedTx?['id_bandol'], 1);
+        final items = submittedTx?['items'] as List?;
+        expect(items, isNotNull);
+        expect(items!.length, 1);
+        expect((items.first as Map)['id_label_karung'], 11);
+        expect((items.first as Map)['berat_kotor_kg'], 58.5);
+        expect(find.text('TBK-20261223-099'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'SpkBaDialog renders cleanly without right overflow on narrow 360px phone',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        SharedPreferences.setMockInitialValues({});
+        final auth = AuthProvider();
+        await auth.initialize();
+
+        auth.apiClient.dio.interceptors.insert(
+          0,
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == '/ba/prediksi-mutu') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'kelas_mutu': 'Mutu Tinggi',
+                        'rekomendasi_grade': 'Grade A',
+                        'confidence': 0.94,
+                        'atribut_ternormalisasi': {'warna': 'tinggi'},
+                        'jalur_keputusan': ['Warna Tinggi -> Grade A'],
+                      },
+                    },
+                  ),
+                );
+              }
+              if (options.path == '/spk/hitung-grade') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'skor_fuzzy_ahp': 0.875,
+                        'rekomendasi_grade': 'Grade A',
+                        'rentang_harga_per_kg': {
+                          'min': 68000,
+                          'max': 75000,
+                          'acuan': 72000,
+                        },
+                        'bobot_kriteria': {'c1': 0.35},
+                      },
+                    },
+                  ),
+                );
+              }
+              return handler.next(options);
+            },
+          ),
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AuthProvider>.value(
+            value: auth,
+            child: const MaterialApp(
+              home: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(1.1)),
+                child: Scaffold(body: SpkBaDialog()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('C4 - Kerapian / Ketebalan (15%)'), findsOneWidget);
+        final toggle = find.text('Pilih ciri fisik daun (BA Decision Tree)');
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+
+        final evalBtn = find.text('Hitung Prediksi Mutu & Skor Fuzzy-AHP');
+        await tester.ensureVisible(evalBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(evalBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.text('SPK Fuzzy-AHP: Grade A'), findsOneWidget);
+        expect(find.text('Terapkan ke Karung'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'PetugasShell hides AppBarProfileAction when on Profil tab',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        SharedPreferences.setMockInitialValues({});
+        final auth = AuthProvider();
+        await auth.initialize();
+        auth.setTestUser(
+          const UserModel(
+            id: 2,
+            nama: 'Petugas Sortir',
+            username: 'petugas',
+            role: 'petugas',
+            shift: 'Shift Pagi',
+          ),
+        );
+
+        auth.apiClient.dio.interceptors.insert(
+          0,
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == '/beranda') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'user': {
+                          'nama': 'Petugas Sortir',
+                          'role': 'petugas',
+                          'shift': 'Shift Pagi',
+                        },
+                        'ringkasan_hari_ini': {
+                          'total_nilai_pembelian': 0,
+                          'total_tonase_kg': 0,
+                          'jumlah_bandol': 0,
+                          'estimasi_hpp_per_kg': 0,
+                        },
+                        'grafik_7_hari': [],
+                      },
+                    },
+                  ),
+                );
+              }
+              if (options.path == '/rekap-harian') {
+                return handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'status': 'success',
+                      'data': {
+                        'tanggal': '2026-12-25',
+                        'ringkasan_hari': {
+                          'total_transaksi': 0,
+                          'total_berat_kotor_kg': 0,
+                          'total_potongan_kg': 0,
+                          'total_tonase_kg': 0,
+                          'total_nilai_pembelian': 0,
+                          'estimasi_hpp_per_kg': 0,
+                        },
+                        'per_grade': [],
+                        'daftar_transaksi': [],
+                      },
+                    },
+                  ),
+                );
+              }
+              return handler.next(options);
+            },
+          ),
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AuthProvider>.value(
+            value: auth,
+            child: const MaterialApp(home: PetugasShell()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Rekap'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AppBarProfileAction), findsOneWidget);
+
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AppBarProfileAction), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

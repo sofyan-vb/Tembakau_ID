@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BandolController;
 use App\Http\Controllers\Api\BerandaController;
 use App\Http\Controllers\Api\IntelligenceController;
+use App\Http\Controllers\Api\LabelKarungController;
 use App\Http\Controllers\Api\MasterGradeController;
 use App\Http\Controllers\Api\ProfilSaasController;
 use App\Http\Controllers\Api\RekapController;
@@ -32,6 +33,7 @@ Route::get('/', static fn (): JsonResponse => response()->json([
         'POST /api/auth/login',
         'POST /api/auth/logout',
         'GET /api/auth/me',
+        'POST /api/auth/profile-photo',
         'POST /api/ba/prediksi-mutu',
         'POST /api/spk/hitung-grade',
         'GET /api/dataset/export',
@@ -64,6 +66,7 @@ Route::middleware([ResolveApiUser::class])->group(function (): void {
     Route::get('/bandol', [BandolController::class, 'index']);
     Route::get('/bandol/scan/{barcode_id}', [BandolController::class, 'scan']);
     Route::post('/bandol', [BandolController::class, 'store']);
+    Route::get('/label-karung/scan/{kode_label}', [LabelKarungController::class, 'scan']);
     Route::get('/master-grade', [MasterGradeController::class, 'index']);
     Route::post('/transaksi', [TransaksiController::class, 'store']);
     Route::get('/transaksi/{id}/nota', [TransaksiController::class, 'nota']);
@@ -83,5 +86,8 @@ Route::middleware([ResolveApiUser::class])->group(function (): void {
         Route::delete('/users/{id}', [AdminController::class, 'destroyUser']);
         Route::put('/saas', [AdminController::class, 'updateSaas']);
         Route::put('/master-grade/{id}', [AdminController::class, 'updateMasterGrade']);
+        Route::get('/labels', [LabelKarungController::class, 'index']);
+        Route::post('/labels', [LabelKarungController::class, 'store']);
+        Route::delete('/labels/{id}', [LabelKarungController::class, 'destroy']);
     });
 });

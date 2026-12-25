@@ -25,12 +25,16 @@ class PenilaianMutuInput {
 }
 
 class KarungDraftItem {
+  int? idLabelKarung;
+  String? kodeLabel;
   String kodeTali;
   int hargaPerKg;
   double beratKotorKg;
   PenilaianMutuInput? penilaianMutu;
 
   KarungDraftItem({
+    this.idLabelKarung,
+    this.kodeLabel,
     required this.kodeTali,
     required this.hargaPerKg,
     required this.beratKotorKg,
@@ -52,6 +56,9 @@ class KarungDraftItem {
       'harga_per_kg': hargaPerKg,
       'berat_kotor_kg': beratKotorKg,
     };
+    if (idLabelKarung != null) {
+      map['id_label_karung'] = idLabelKarung;
+    }
     if (penilaianMutu != null) {
       map['penilaian_mutu'] = penilaianMutu!.toJson();
     }

@@ -31,6 +31,7 @@ class _PetugasShellState extends State<PetugasShell> {
     final user = context.watch<AuthProvider>().currentUser!;
     final width = MediaQuery.of(context).size.width;
     final isWide = width >= 840;
+    final isProfileTab = _selectedIndex == 3;
 
     final animatedBody = AnimatedSwitcher(
       duration: const Duration(milliseconds: 260),
@@ -64,7 +65,7 @@ class _PetugasShellState extends State<PetugasShell> {
                     ? 'TembakauID — Pos Timbang Petugas'
                     : 'TembakauID • Petugas',
               ),
-              actions: [AppBarProfileAction(user: user)],
+              actions: isProfileTab ? null : [AppBarProfileAction(user: user)],
             ),
       body: isWide
           ? Row(

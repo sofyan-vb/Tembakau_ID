@@ -1,5 +1,6 @@
 import '../core/network/api_client.dart';
 import '../core/network/api_endpoints.dart';
+import '../models/label_karung_model.dart';
 import '../models/master_grade_model.dart';
 import '../models/mitra_bandol_model.dart';
 import '../models/transaksi_model.dart';
@@ -35,6 +36,20 @@ class PosTimbangService {
         response.data?['data'] as Map? ?? const {},
       );
       return MitraBandol.fromJson(data);
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  Future<LabelKarungItem> scanLabelKarung(String kodeLabel) async {
+    try {
+      final response = await client.dio.get<Map<String, dynamic>>(
+        ApiEndpoints.labelKarungScan(kodeLabel.trim()),
+      );
+      final data = Map<String, dynamic>.from(
+        response.data?['data'] as Map? ?? const {},
+      );
+      return LabelKarungItem.fromJson(data);
     } catch (e) {
       throw ApiClient.parseError(e);
     }

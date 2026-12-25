@@ -136,12 +136,17 @@ class _SpkBaDialogState extends State<SpkBaDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(
-              '$label ($bobot)',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            Expanded(
+              child: Text(
+                '$label ($bobot)',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
@@ -174,12 +179,20 @@ class _SpkBaDialogState extends State<SpkBaDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      actionsOverflowAlignment: OverflowBarAlignment.end,
+      actionsOverflowButtonSpacing: 8,
       title: const Row(
         children: [
           Icon(Icons.auto_awesome, color: AppTheme.primaryGreen),
           SizedBox(width: 8),
           Expanded(
-            child: Text('Uji Mutu BA (Decision Tree) & SPK Fuzzy-AHP'),
+            child: Text(
+              'Uji Mutu BA (Decision Tree) & SPK Fuzzy-AHP',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -370,16 +383,29 @@ class _SpkBaDialogState extends State<SpkBaDialog> {
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
+                child: OutlinedButton(
                   onPressed: _loading ? null : _runEvaluation,
-                  icon: _loading
-                      ? const SizedBox(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (_loading)
+                        const SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.analytics_outlined),
-                  label: const Text('Hitung Prediksi Mutu & Skor Fuzzy-AHP'),
+                      else
+                        const Icon(Icons.analytics_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      const Flexible(
+                        child: Text(
+                          'Hitung Prediksi Mutu & Skor Fuzzy-AHP',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               if (_error != null) ...[

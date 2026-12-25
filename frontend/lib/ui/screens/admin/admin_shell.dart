@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../providers/auth_provider.dart';
 import '../../widgets/account_profile_page.dart';
 import '../../widgets/app_bar_profile_action.dart';
+import 'admin_barcode_page.dart';
 import 'admin_overview_page.dart';
 import 'admin_settings_page.dart';
 import 'admin_users_page.dart';
@@ -22,6 +23,7 @@ class _AdminShellState extends State<AdminShell> {
   static const List<Widget> _pages = [
     AdminOverviewPage(),
     AdminUsersPage(),
+    AdminBarcodePage(),
     AdminSettingsPage(),
     AccountProfilePage(),
   ];
@@ -31,6 +33,7 @@ class _AdminShellState extends State<AdminShell> {
     final user = context.watch<AuthProvider>().currentUser!;
     final width = MediaQuery.of(context).size.width;
     final isWide = width >= 840;
+    final isProfileTab = _selectedIndex == 4;
 
     final animatedBody = AnimatedSwitcher(
       duration: const Duration(milliseconds: 260),
@@ -64,7 +67,7 @@ class _AdminShellState extends State<AdminShell> {
                     ? 'TembakauID — Dashboard Admin & Akses'
                     : 'TembakauID • Admin',
               ),
-              actions: [AppBarProfileAction(user: user)],
+              actions: isProfileTab ? null : [AppBarProfileAction(user: user)],
             ),
       body: isWide
           ? Row(
@@ -93,6 +96,11 @@ class _AdminShellState extends State<AdminShell> {
                       icon: Icon(Icons.manage_accounts_outlined),
                       selectedIcon: Icon(Icons.manage_accounts),
                       label: Text('Akses Pengguna'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.qr_code_2_outlined),
+                      selectedIcon: Icon(Icons.qr_code_2_rounded),
+                      label: Text('Buat Barcode'),
                     ),
                     NavigationRailDestination(
                       icon: Icon(Icons.tune_outlined),
@@ -127,6 +135,11 @@ class _AdminShellState extends State<AdminShell> {
                   icon: Icon(Icons.manage_accounts_outlined),
                   selectedIcon: Icon(Icons.manage_accounts),
                   label: 'Akses',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.qr_code_2_outlined),
+                  selectedIcon: Icon(Icons.qr_code_2_rounded),
+                  label: 'Barcode',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.tune_outlined),

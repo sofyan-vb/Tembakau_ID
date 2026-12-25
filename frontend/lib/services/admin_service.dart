@@ -1,6 +1,7 @@
 import '../core/network/api_client.dart';
 import '../core/network/api_endpoints.dart';
 import '../models/admin_model.dart';
+import '../models/label_karung_model.dart';
 import '../models/master_grade_model.dart';
 
 class AdminService {
@@ -157,6 +158,91 @@ class AdminService {
         response.data?['data'] as Map? ?? const {},
       );
       return MasterGrade.fromJson(data);
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  Future<List<LabelKarungItem>> fetchLabels({
+    String? status,
+    String? query,
+  }) async {
+    try {
+      final params = <String, dynamic>{};
+      if (status != null && status.isNotEmpty && status != 'ALL') {
+        params['status'] = status;
+      }
+      if (query != null && query.trim().isNotEmpty) {
+        params['q'] = query.trim();
+      }
+      final response = await client.dio.get<Map<String, dynamic>>(
+        ApiEndpoints.adminLabels,
+        queryParameters: params.isEmpty ? null : params,
+      );
+      final rows = response.data?['data'] as List<dynamic>? ?? const [];
+      return rows
+          .map(
+            (e) => LabelKarungItem.fromJson(Map<String, dynamic>.from(e as Map)),
+          )
+          .toList();
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  Future<LabelKarungItem> createLabel({
+    required int idBandol,
+    required String kodeTali,
+    int? hargaPerKg,
+    String? kodeLabel,
+    int? c1Warna,
+    int? c2Kekeringan,
+    int? c3Aroma,
+    int? c4Kerapian,
+    String? catatan,
+  }) async {
+    try {
+      final payload = <String, dynamic>{
+        'id_bandol': idBandol,
+        'kode_tali': kodeTali,
+      };
+      if (hargaPerKg != null && hargaPerKg > 0) {
+        payload['harga_per_kg'] = hargaPerKg;
+      }
+      if (kodeLabel != null && kodeLabel.trim().isNotEmpty) {
+        payload['kode_label'] = kodeLabel.trim();
+      }
+      if (c1Warna != null &&
+          c2Kekeringan != null &&
+          c3Aroma != null &&
+          c4Kerapian != null) {
+        payload['c1_warna'] = c1Warna;
+        payload['c2_kekeringan'] = c2Kekeringan;
+        payload['c3_aroma'] = c3Aroma;
+        payload['c4_kerapian'] = c4Kerapian;
+      }
+      if (catatan != null && catatan.trim().isNotEmpty) {
+        payload['catatan'] = catatan.trim();
+      }
+
+      final response = await client.dio.post<Map<String, dynamic>>(
+        ApiEndpoints.adminLabels,
+        data: payload,
+      );
+      final data = Map<String, dynamic>.from(
+        response.data?['data'] as Map? ?? const {},
+      );
+      return LabelKarungItem.fromJson(data);
+    } catch (e) {
+      throw ApiClient.parseError(e);
+    }
+  }
+
+  Future<void> deleteLabel(int id) async {
+    try {
+      await client.dio.delete<Map<String, dynamic>>(
+        ApiEndpoints.adminLabelDetail(id),
+      );
     } catch (e) {
       throw ApiClient.parseError(e);
     }

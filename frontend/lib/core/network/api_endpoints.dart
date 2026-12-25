@@ -13,6 +13,8 @@ class ApiEndpoints {
   static const String bandol = '/bandol';
   static String bandolScan(String barcodeId) =>
       '/bandol/scan/${Uri.encodeComponent(barcodeId)}';
+  static String labelKarungScan(String kodeLabel) =>
+      '/label-karung/scan/${Uri.encodeComponent(kodeLabel)}';
   static const String masterGrade = '/master-grade';
   static const String transaksi = '/transaksi';
   static String transaksiDetail(int id) => '/transaksi/$id';
@@ -27,4 +29,6 @@ class ApiEndpoints {
   static String adminUserDetail(int id) => '/admin/users/$id';
   static const String adminSaas = '/admin/saas';
   static String adminMasterGrade(int id) => '/admin/master-grade/$id';
+  static const String adminLabels = '/admin/labels';
+  static String adminLabelDetail(int id) => '/admin/labels/$id';
 }

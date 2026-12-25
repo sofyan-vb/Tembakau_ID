@@ -24,6 +24,7 @@ class StoreTransaksiRequest extends FormRequest
         return [
             'id_bandol' => ['required', 'integer', 'exists:mitra_bandol,id'],
             'items' => ['required', 'array', 'min:1'],
+            'items.*.id_label_karung' => ['nullable', 'integer', 'exists:label_karung,id'],
             'items.*.kode_tali' => ['required', 'string', 'max:30'],
             'items.*.harga_per_kg' => ['nullable', 'integer', 'min:1'],
             'items.*.berat_kotor_kg' => ['required', 'numeric', "gt:{$minGross}"],
@@ -50,6 +51,7 @@ class StoreTransaksiRequest extends FormRequest
             'items.*.berat_kotor_kg.required' => 'Berat kotor (kg) wajib diisi pada setiap karung.',
             'items.*.berat_kotor_kg.numeric' => 'Berat kotor harus berupa angka.',
             'items.*.berat_kotor_kg.gt' => 'Berat kotor setiap karung harus lebih besar dari 2 kg agar berat bersih tidak nol atau minus.',
+            'items.*.id_label_karung.exists' => 'Salah satu label barcode karung tidak terdaftar.',
         ];
     }
 

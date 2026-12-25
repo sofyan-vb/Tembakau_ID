@@ -175,6 +175,7 @@ class AuthProvider extends ChangeNotifier {
     _baseUrl = apiClient.currentBaseUrl;
     await _prefs?.setString(_baseUrlKey, _baseUrl);
     notifyListeners();
+    syncServerTime();
   }
 
   Future<bool> login({

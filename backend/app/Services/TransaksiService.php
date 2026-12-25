@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\LabelKarung;
 use App\Models\LanggananSaas;
 use App\Models\MasterGrade;
 use App\Models\MitraBandol;
@@ -34,67 +35,124 @@ class TransaksiService
         $bandol = MitraBandol::findOrFail($idBandol);
         $gradesByKode = MasterGrade::all()->keyBy(static fn (MasterGrade $g) => strtoupper($g->kode_tali));
 
-        $preparedRows = [];
-        $totalKotor = 0.0;
-        $totalPotongan = 0.0;
-        $totalBersih = 0.0;
-        $totalHarga = 0;
-
-        foreach ($items as $index => $item) {
-            $kodeTali = trim((string) $item['kode_tali']);
-            $beratKotor = round((float) $item['berat_kotor_kg'], 2);
-
-            if ($beratKotor <= $minGross) {
-                throw new InvalidArgumentException(
-                    sprintf('Baris ke-%d memiliki berat_kotor_kg (%.2f kg) <= %.2f kg.', $index + 1, $beratKotor, $minGross)
-                );
-            }
-
-            /** @var MasterGrade|null $matchedGrade */
-            $matchedGrade = $gradesByKode->get(strtoupper($kodeTali));
-
-            $hargaPerKg = isset($item['harga_per_kg']) && (int) $item['harga_per_kg'] > 0
-                ? (int) $item['harga_per_kg']
-                : ($matchedGrade?->harga_per_kg ?? 0);
-
-            if ($hargaPerKg <= 0) {
-                throw new InvalidArgumentException(
-                    sprintf('Harga per kg untuk kode tali %s tidak valid atau tidak ditemukan.', $kodeTali)
-                );
-            }
-
-            // Kunci aturan bisnis: abaikan potongan/berat_bersih/subtotal dari klien
-            $beratBersih = round($beratKotor - $potonganPerKarung, 2);
-            $subtotal = (int) round($beratBersih * $hargaPerKg);
-
-            $totalKotor += $beratKotor;
-            $totalPotongan += $potonganPerKarung;
-            $totalBersih += $beratBersih;
-            $totalHarga += $subtotal;
-
-            $preparedRows[] = [
-                'id_grade' => $matchedGrade?->id,
-                'kode_tali' => $kodeTali,
-                'harga_per_kg' => $hargaPerKg,
-                'berat_kotor_kg' => $beratKotor,
-                'potongan_kg' => $potonganPerKarung,
-                'berat_bersih_kg' => $beratBersih,
-                'subtotal' => $subtotal,
-                'penilaian_mutu' => $item['penilaian_mutu'] ?? null,
-            ];
-        }
-
         return DB::transaction(function () use (
             $bandol,
+            $items,
             $petugas,
-            $preparedRows,
-            $totalKotor,
-            $totalPotongan,
-            $totalBersih,
-            $totalHarga
+            $potonganPerKarung,
+            $minGross,
+            $gradesByKode
         ): array {
             $now = Carbon::now('Asia/Jakarta');
             $noNota = $this->generateNoNota($now);
+
+            $preparedRows = [];
+            $seenLabelIds = [];
+            $totalKotor = 0.0;
+            $totalPotongan = 0.0;
+            $totalBersih = 0.0;
+            $totalHarga = 0;
+
+            foreach ($items as $index => $item) {
+                $beratKotor = round((float) $item['berat_kotor_kg'], 2);
+                if ($beratKotor <= $minGross) {
+                    throw new InvalidArgumentException(
+                        sprintf('Baris ke-%d memiliki berat_kotor_kg (%.2f kg) <= %.2f kg.', $index + 1, $beratKotor, $minGross)
+                    );
+                }
+
+                $labelKarungId = isset($item['id_label_karung']) && (int) $item['id_label_karung'] > 0
+                    ? (int) $item['id_label_karung']
+                    : null;
+
+                /** @var LabelKarung|null $lockedLabel */
+                $lockedLabel = null;
+                if ($labelKarungId !== null) {
+                    if (in_array($labelKarungId, $seenLabelIds, true)) {
+                        throw new InvalidArgumentException('Satu label barcode karung tidak dapat dimasukkan lebih dari satu kali.');
+                    }
+                    $seenLabelIds[] = $labelKarungId;
+
+                    $lockedLabel = LabelKarung::query()
+                        ->where('id', $labelKarungId)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $lockedLabel instanceof LabelKarung) {
+                        throw new InvalidArgumentException('Label barcode karung tidak ditemukan.');
+                    }
+
+                    if ($lockedLabel->id_bandol !== $bandol->id) {
+                        throw new InvalidArgumentException(
+                            "Label {$lockedLabel->kode_label} terdaftar untuk mitra bandol berbeda."
+                        );
+                    }
+
+                    if ($lockedLabel->status === LabelKarung::STATUS_TERPAKAI) {
+                        throw new InvalidArgumentException(
+                            "Label {$lockedLabel->kode_label} sudah terpakai dan tidak dapat ditimbang ulang."
+                        );
+                    }
+                }
+
+                if ($lockedLabel instanceof LabelKarung) {
+                    // Data bandol, grade, harga, & mutu awal bersifat permanen dari stiker barcode;
+                    // petugas timbang hanya mengisi berat_kotor_kg.
+                    $gradeId = $lockedLabel->id_grade;
+                    $kodeTali = $lockedLabel->kode_tali;
+                    $hargaPerKg = (int) $lockedLabel->harga_per_kg;
+
+                    $hasLabelMutu = $lockedLabel->c1_warna !== null
+                        && $lockedLabel->c2_kekeringan !== null
+                        && $lockedLabel->c3_aroma !== null
+                        && $lockedLabel->c4_kerapian !== null;
+
+                    $penilaianMutu = $hasLabelMutu ? [
+                        'c1_warna' => (int) $lockedLabel->c1_warna,
+                        'c2_kekeringan' => (int) $lockedLabel->c2_kekeringan,
+                        'c3_aroma' => (int) $lockedLabel->c3_aroma,
+                        'c4_kerapian' => (int) $lockedLabel->c4_kerapian,
+                    ] : null;
+                } else {
+                    $kodeTali = trim((string) $item['kode_tali']);
+                    /** @var MasterGrade|null $matchedGrade */
+                    $matchedGrade = $gradesByKode->get(strtoupper($kodeTali));
+
+                    $hargaPerKg = isset($item['harga_per_kg']) && (int) $item['harga_per_kg'] > 0
+                        ? (int) $item['harga_per_kg']
+                        : ($matchedGrade?->harga_per_kg ?? 0);
+
+                    $gradeId = $matchedGrade?->id;
+                    $penilaianMutu = $item['penilaian_mutu'] ?? null;
+                }
+
+                if ($hargaPerKg <= 0) {
+                    throw new InvalidArgumentException(
+                        sprintf('Harga per kg untuk kode tali %s tidak valid atau tidak ditemukan.', $kodeTali)
+                    );
+                }
+
+                // Kunci aturan bisnis: abaikan potongan/berat_bersih/subtotal dari klien
+                $beratBersih = round($beratKotor - $potonganPerKarung, 2);
+                $subtotal = (int) round($beratBersih * $hargaPerKg);
+
+                $totalKotor += $beratKotor;
+                $totalPotongan += $potonganPerKarung;
+                $totalBersih += $beratBersih;
+                $totalHarga += $subtotal;
+
+                $preparedRows[] = [
+                    'locked_label' => $lockedLabel,
+                    'id_grade' => $gradeId,
+                    'kode_tali' => $kodeTali,
+                    'harga_per_kg' => $hargaPerKg,
+                    'berat_kotor_kg' => $beratKotor,
+                    'potongan_kg' => $potonganPerKarung,
+                    'berat_bersih_kg' => $beratBersih,
+                    'subtotal' => $subtotal,
+                    'penilaian_mutu' => $penilaianMutu,
+                ];
+            }
 
             $transaksi = Transaksi::create([
                 'no_nota' => $noNota,
@@ -108,6 +166,18 @@ class TransaksiService
             ]);
 
             foreach ($preparedRows as $row) {
+                $lockedLabel = $row['locked_label'];
+                if ($lockedLabel instanceof LabelKarung) {
+                    $lockedLabel->berat_kotor_kg = $row['berat_kotor_kg'];
+                    $lockedLabel->potongan_kg = $row['potongan_kg'];
+                    $lockedLabel->berat_bersih_kg = $row['berat_bersih_kg'];
+                    $lockedLabel->subtotal = $row['subtotal'];
+                    $lockedLabel->status = LabelKarung::STATUS_TERPAKAI;
+                    $lockedLabel->id_transaksi = $transaksi->id;
+                    $lockedLabel->scanned_at = $now;
+                    $lockedLabel->save();
+                }
+
                 $detail = TransaksiDetail::create([
                     'id_transaksi' => $transaksi->id,
                     'id_grade' => $row['id_grade'],
@@ -232,6 +302,14 @@ class TransaksiService
             if ($detailIds->isNotEmpty()) {
                 PenilaianMutuSpk::whereIn('id_transaksi_detail', $detailIds)->delete();
             }
+            LabelKarung::where('id_transaksi', $transaksi->id)->update([
+                'status' => LabelKarung::STATUS_TERSEDIA,
+                'id_transaksi' => null,
+                'scanned_at' => null,
+                'berat_kotor_kg' => null,
+                'berat_bersih_kg' => null,
+                'subtotal' => null,
+            ]);
             TransaksiDetail::where('id_transaksi', $transaksi->id)->delete();
             $transaksi->delete();
 

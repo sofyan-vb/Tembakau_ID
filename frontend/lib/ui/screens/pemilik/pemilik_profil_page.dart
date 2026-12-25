@@ -227,6 +227,9 @@ class _PemilikProfilPageState extends State<PemilikProfilPage> {
                       value: ratio,
                       minHeight: 10,
                       backgroundColor: Colors.grey.shade200,
+                      color: saas.persentaseKuota >= 80
+                          ? Colors.orange.shade700
+                          : null,
                     ),
                   ),
                 ],
